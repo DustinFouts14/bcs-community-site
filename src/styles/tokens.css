@@ -1,0 +1,40 @@
+/*
+ * Design tokens pulled from the Figma file "Best Community Service Prototype",
+ * collection "BCS Tokens" (Light mode). Names match the Figma variables:
+ * color/bg -> --color-bg, color/primaryStrong -> --color-primary-strong, and so on.
+ */
+:root {
+  /* Color variables (Figma: BCS Tokens) */
+  --color-bg: #fbf8f3;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f3eee6;
+  --color-ink: #1d2b2f;
+  --color-muted: #5e6b6e;
+  --color-border: #e3dcd0;
+  --color-primary: #0e5a5c;
+  --color-primary-strong: #0a4547;
+  --color-primary-soft: #dcedea;
+  --color-accent: #e8a33d;
+  --color-accent-soft: #fbebd1;
+  --color-coral: #c9573f;
+  --color-coral-soft: #f8e1da;
+  --color-success: #2f7d4f;
+  --color-success-soft: #ddf0e3;
+  --color-on-primary: #ffffff;
+
+  /* Type: Fraunces for display, DM Sans for everything else */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Radii, from the Button, Field, Chip and Badge components */
+  --radius-pill: 999px;
+  --radius-field: 10px;
+  --radius-card: 16px;
+  --radius-sm: 8px;
+
+  /* Layout: 1440 frame with a 1200 content column */
+  --container: 1200px;
+  --gutter: 24px;
+  --shadow-card: 0 8px 24px rgba(29, 43, 47, 0.06);
+  --shadow-pop: 0 24px 60px rgba(29, 43, 47, 0.18);
+}

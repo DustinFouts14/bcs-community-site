@@ -14,6 +14,10 @@ npm run build    # production build to dist/
 npm run preview  # serve dist/
 ```
 
+## Tests
+
+Run the app tests once with `npm test`, or use `npm run test:watch` while developing. The tests cover home-page rendering, service-search navigation, Spanish home content, and the not-found route.
+
 ## Deploy on Vercel
 
 1. Push this repo to GitHub.

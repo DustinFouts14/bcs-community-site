@@ -128,7 +128,7 @@ export default function Profile() {
           </h2>
           <div className="row" style={{ justifyContent: 'center', gap: 6, marginTop: 6 }}>
             <Badge tone="teal">{t("Client")}</Badge>
-            {t(g.monthly && <Badge tone="gold">{t("Donor")}</Badge>)}
+            {g.monthly && <Badge tone="gold">{t("Donor")}</Badge>}
           </div>
           <p className="muted small" style={{ marginTop: 8 }}>
             {t("Member since Sep 2026")}
@@ -147,16 +147,16 @@ export default function Profile() {
           <Button variant="secondary" size="small" block style={{ marginTop: 16 }} onClick={() => photoInput.current?.click()}>
             {t("Change photo")}
           </Button>
-          {t(extras.photo && (
+          {extras.photo && (
             <button type="button" className="text-link small" style={{ marginTop: 8 }} onClick={() => setExtras({ photo: null })}>
               {t("Remove photo")}
             </button>
-          ))}
-          {t(message && (
+          )}
+          {message && (
             <p className="small text-success strong" style={{ marginTop: 10 }}>
               {t(message)}
             </p>
-          ))}
+          )}
         </aside>
 
         <div className="stack">
@@ -241,7 +241,7 @@ export default function Profile() {
             }
           >
             <div className="stack" style={{ '--stack': '10px' }}>
-              {t(extras.people.length === 0 && <p className="muted small">{t("No one added yet.")}</p>)}
+              {extras.people.length === 0 && <p className="muted small">{t("No one added yet.")}</p>}
               {extras.people.map((p) =>
                 editing === `person:${p.id}` ? (
                   <PersonForm key={p.id} person={p} onSave={(e) => savePerson(e, p.id)} onCancel={() => setEditing(null)} />
@@ -270,7 +270,7 @@ export default function Profile() {
                   </div>
                 ),
               )}
-              {t(editing === 'person:new' && <PersonForm onSave={(e) => savePerson(e)} onCancel={() => setEditing(null)} />)}
+              {editing === 'person:new' && <PersonForm onSave={(e) => savePerson(e)} onCancel={() => setEditing(null)} />}
             </div>
           </Card>
 
@@ -297,7 +297,7 @@ export default function Profile() {
                       {t(c.default ? ' · Default for bookings and monthly gift' : '')}
                     </span>
                   </span>
-                  {t(c.default ? (
+                  {c.default ? (
                     <Badge tone="green">{t("Default")}</Badge>
                   ) : (
                     <>
@@ -308,10 +308,10 @@ export default function Profile() {
                         {t("Remove")}
                       </Button>
                     </>
-                  ))}
+                  )}
                 </div>
               ))}
-              {t(editing === 'card:new' && (
+              {editing === 'card:new' && (
                 <form className="card stack" style={{ '--stack': '12px' }} onSubmit={saveCard} aria-label={t("Add a card")}>
                   <div className="form-grid form-grid--3">
                     <Field className="span-all" label="Card number" placeholder="1234 5678 9012 3456" inputMode="numeric" autoComplete="cc-number" required pattern="[\d ]{13,23}" title="13 to 19 digits" />
@@ -328,7 +328,7 @@ export default function Profile() {
                     </Button>
                   </div>
                 </form>
-              ))}
+              )}
             </div>
           </Card>
 
@@ -358,7 +358,7 @@ export default function Profile() {
         </div>
       </div>
 
-      {t(confirmDelete && (
+      {confirmDelete && (
         <Modal label="Delete your account?" onClose={() => setConfirmDelete(false)}>
           <h2 className="display" style={{ fontSize: 26, paddingRight: 40 }}>
             {t("Delete your account?")}
@@ -375,7 +375,7 @@ export default function Profile() {
             </Button>
           </div>
         </Modal>
-      ))}
+      )}
     </div>
   );
 }

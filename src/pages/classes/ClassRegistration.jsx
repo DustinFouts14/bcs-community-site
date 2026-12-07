@@ -111,7 +111,7 @@ export default function ClassRegistration() {
               {t(c.price === 0 ? 'Free' : `$${c.price}`)}
               <small>{t(c.priceNote)}</small>
             </p>
-            {t(c.registered ? (
+            {c.registered ? (
               <p className="small strong text-success" role="status">
                 {t("You’re registered ·")} {t(c.seatsLeft)} {t("of")} {t(c.seats)} {t("seats left")}
               </p>
@@ -125,7 +125,7 @@ export default function ClassRegistration() {
               <p className="small strong">
                 {t(c.seatsLeft)} {t("of")} {t(c.seats)} {t("seats left")}
               </p>
-            ))}
+            )}
             <Field label="Participant name" value={member.name} autoComplete="name" required minLength={2} />
             <Field label="Email" value={member.email} inputType="email" autoComplete="email" required />
             <Field

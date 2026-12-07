@@ -70,11 +70,11 @@ export default function ClassesCatalog() {
         </div>
       </div>
 
-      {t(groups.length === 0 && (
+      {groups.length === 0 && (
         <p className="muted" style={{ marginTop: 32 }}>
           {t("No classes match those filters.")}
         </p>
-      ))}
+      )}
 
       {groups.map(([groupName, list]) => (
         <section key={groupName} style={{ marginTop: 36 }} aria-labelledby={`group-${groupName}`}>
@@ -100,7 +100,7 @@ export default function ClassesCatalog() {
                     </li>
                   </ul>
                   <div className="row row--between small">
-                    {t(c.registered ? (
+                    {c.registered ? (
                       <span className="text-success strong">{t("You’re registered")}</span>
                     ) : c.waitlisted ? (
                       <span className="strong">{t("You’re on the waitlist ·")} {t(c.waitlist)} {t("waiting")}</span>
@@ -113,7 +113,7 @@ export default function ClassesCatalog() {
                       <span className="strong">
                         {t(c.seatsLeft)} {t("of")} {t(c.seats)} {t("seats left")}
                       </span>
-                    ))}
+                    )}
                   </div>
                   <SeatBar taken={c.seats - c.seatsLeft} total={c.seats} />
                   <div style={{ marginTop: 6 }}>

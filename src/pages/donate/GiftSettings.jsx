@@ -67,11 +67,11 @@ export default function GiftSettings() {
             <GiftChanges form={form} />
             <Checkbox label="Give anonymously" hint="Your name is never shown in public lists or reports." defaultChecked={Boolean(m.anonymous)} />
             <div className="row row--end">
-              {t(saved && (
+              {saved && (
                 <span className="small text-success strong" role="status" style={{ marginRight: 'auto' }}>
                   {t(saved)}
                 </span>
-              ))}
+              )}
               <Button type="submit" disabled={!form.dollars}>
                 {t("Save changes")}
               </Button>
@@ -94,11 +94,11 @@ export default function GiftSettings() {
               ]}
             />
             <div className="row row--end" style={{ marginTop: 16 }}>
-              {t(status && (
+              {status && (
                 <span className="text-success small strong" role="status">
                   {t(status)}
                 </span>
-              ))}
+              )}
               <Button variant="secondary" onClick={confirm}>
                 {t("Confirm")}
               </Button>
@@ -124,7 +124,7 @@ export default function GiftSettings() {
             </div>
           </Card>
           <Card title="History">
-            {t(lastGift(g) && (
+            {lastGift(g) && (
             <div className="row row--between">
               <span>
                 <span style={{ display: 'block' }}>
@@ -136,7 +136,7 @@ export default function GiftSettings() {
                 {t("Receipt")}
               </Link>
             </div>
-            ))}
+            )}
           </Card>
           <Note icon={Mail} tone="neutral">
             {t("Tax receipts are emailed after every gift. A yearly summary is sent each January.")}

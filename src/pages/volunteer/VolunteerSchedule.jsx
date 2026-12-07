@@ -51,11 +51,11 @@ export default function VolunteerSchedule() {
         </Button>
       </div>
 
-      {t(added && (
+      {added && (
         <p className="row" role="status" style={{ gap: 10, marginBottom: 16, padding: '12px 16px', borderRadius: 12, background: 'var(--color-primary-soft)' }}>
           <CircleCheck size={18} aria-hidden="true" className="text-success" /> {t(added)}
         </p>
-      ))}
+      )}
       <div className="grid-4">
         {stats.map(([value, label], i) => (
           <div key={label} className={`card stat${i === 0 ? ' card--soft' : ''}`}>
@@ -84,11 +84,11 @@ export default function VolunteerSchedule() {
                     <span className="muted small">{t(s.detail)}</span>
                   </span>
                   <Badge tone={s.status[1]}>{t(s.status[0])}</Badge>
-                  {t(s.id && (
+                  {s.id && (
                     <Button variant="ghost" size="small" onClick={() => drop(s.id)} aria-label={`Drop shift: ${s.role}, ${s.date}`}>
                       {t("Drop")}
                     </Button>
-                  ))}
+                  )}
                 </li>
               ))}
             </ul>
@@ -96,7 +96,7 @@ export default function VolunteerSchedule() {
 
           <Card title="Open shifts that match your skills">
             <ul className="plain stack" style={{ '--stack': '14px' }}>
-              {t(open.length === 0 && <li className="muted small">{t("You’ve signed up for every open shift. Thank you!")}</li>)}
+              {open.length === 0 && <li className="muted small">{t("You’ve signed up for every open shift. Thank you!")}</li>}
               {open.map((s) => (
                 <li key={s.id} className="row row--between">
                   <span>

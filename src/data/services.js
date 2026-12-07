@@ -98,7 +98,10 @@ export const rentalDates = createStore('bcs.rental', {
 export const rentalItems = (rental) => equipment.filter((e) => rental.qty?.[e.id] > 0).map((e) => ({ ...e, count: rental.qty[e.id] }));
 export const rentalPerDay = (rental) => rentalItems(rental).reduce((sum, e) => sum + e.price * e.count, 0);
 /** "15 tables, 120 chairs, 15 tablecloths" */
-export const rentalSummary = (rental) => rentalItems(rental).map((e) => `${e.count} ${e.short}`).join(', ');
+// '1 PA system', '15 tables': short names are plural, so drop the s (or 'es' for canopies) for one.
+const one = (short) => (short.endsWith('ies') ? short.replace(/ies$/, 'y') : short.replace(/s$/, ''));
+export const rentalSummary = (rental) =>
+  rentalItems(rental).map((e) => `${e.count} ${e.count === 1 ? one(e.short) : e.short}`).join(', ');
 export const rentalDeliveryFee = (rental) => (rental.delivery === 'deliver' ? RENTAL.deliveryFee : 0);
 export const rentalTotal = (rental) => rentalPerDay(rental) * rentalDays(rental) + rentalDeliveryFee(rental) + RENTAL.deposit;
 /** Summary lines for the booking page and checkout. */

@@ -54,11 +54,11 @@ export default function RentalBooking() {
                 min={addDays(dates.pickUp, 1)}
                 onChange={(e) => isISODate(e.target.value) && setDates({ returnDate: e.target.value })}
               />
-              {t(days === 0 && (
+              {days === 0 && (
                 <p className="small strong text-coral span-all" role="alert">
                   {t("The return date must be after the pick up date.")}
                 </p>
-              ))}
+              )}
               <Field type="select" label="Return time" value="12:00 PM" options={TIMES} />
             </div>
           </Card>
@@ -73,11 +73,11 @@ export default function RentalBooking() {
                 { value: 'deliver', title: 'Deliver and set up', desc: 'We deliver and set up anywhere in Ames', price: '$40' },
               ]}
             />
-            {t(delivery === 'deliver' && (
+            {delivery === 'deliver' && (
               <div style={{ marginTop: 16 }}>
                 <Field label="Delivery address" value={RENTAL.address} autoComplete="street-address" />
               </div>
-            ))}
+            )}
           </Card>
 
           <Card title="Deposit and returns">
@@ -102,16 +102,16 @@ export default function RentalBooking() {
             {t("Equipment rental")}
           </h2>
           <p className="muted small" style={{ margin: '6px 0 16px' }}>
-            {rentalRange(dates)} · {t(days)} {t(days === 1 ? 'day' : 'days')}
+            {t(rentalRange(dates))} · {t(days)} {t(days === 1 ? 'day' : 'days')}
           </p>
           <hr className="divider" style={{ margin: '0 0 14px' }} />
-          {t(empty ? (
+          {empty ? (
             <p className="small strong text-coral" role="alert">
               {t("Nothing is in your rental yet. Go back to the catalog to add items.")}
             </p>
           ) : (
             <SummaryLines lines={lines} total={money(rentalTotal(dates))} />
-          ))}
+          )}
         </aside>
       </div>
     </div>

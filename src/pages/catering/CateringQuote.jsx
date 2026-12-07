@@ -124,7 +124,7 @@ export default function CateringQuote() {
             <Field label="Allergies" value="1 peanut" />
           </div>
           <div style={{ marginTop: 16 }}>
-            <Field type="textarea" label="Notes for the kitchen" value="Please label vegetarian trays. Serving starts after the toast." />
+            <Field type="textarea" label="Notes for the kitchen" value={t("Please label vegetarian trays. Serving starts after the toast.")} />
           </div>
         </form>
 

@@ -93,7 +93,7 @@ export default function Support() {
                   <p>{t(answer)}</p>
                 </details>
               ))}
-              {t(!shown.length && <p className="muted">{t("No questions match “")}{t(query)}{t("”. Send us a message instead.")}</p>)}
+              {!shown.length && <p className="muted">{t("No questions match “")}{t(query)}{t("”. Send us a message instead.")}</p>}
             </div>
           </section>
 
@@ -113,7 +113,7 @@ export default function Support() {
               <Field label="Name" value={member.name} autoComplete="name" required />
               <Field label="Email" value={member.email} inputType="email" autoComplete="email" required />
               <Field type="select" label="Topic" value="Bookings and payments" options={['Bookings and payments', 'Classes', 'Home care and rides', 'Donations', 'Volunteering', 'Something else']} />
-              <Field type="textarea" label="Message" value="How do I add a caregiver to my mom’s ride?" required minLength={10} />
+              <Field type="textarea" label="Message" value={t("How do I add a caregiver to my mom’s ride?")} required minLength={10} />
               <Button type="submit" block disabled={sent}>
                 {t(sent ? 'Message sent' : 'Send message')}
               </Button>

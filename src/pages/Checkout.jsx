@@ -57,7 +57,7 @@ export default function Checkout() {
             </Chip>
           </div>
 
-          {t(method === 'card' ? (
+          {method === 'card' ? (
             <div className="form-grid form-grid--3">
               <Field className="span-all" label="Card number" placeholder="1234 5678 9012 3456" autoComplete="cc-number" {...RULES.cardNumber} />
               <Field label="Expiration" placeholder="MM / YY" autoComplete="cc-exp" {...RULES.cardExp} />
@@ -71,7 +71,7 @@ export default function Checkout() {
               <Field label="Routing number" placeholder="9 digits" {...RULES.routing} />
               <Field label="Account number" placeholder="Account number" {...RULES.account} />
             </div>
-          ))}
+          )}
 
           <div style={{ margin: '18px 0' }}>
             <Checkbox label="Email me a receipt" defaultChecked />

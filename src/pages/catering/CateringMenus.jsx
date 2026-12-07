@@ -30,7 +30,7 @@ export default function CateringMenus() {
         <ChipGroup label="Dietary needs" options={DIETARY_FILTERS} value={diet} onChange={setDiet} />
       </div>
 
-      {t(shown.length ? (
+      {shown.length ? (
         <ul className="plain grid-2" style={{ alignItems: 'start' }}>
           {shown.map((m) => (
             <li key={m.id} className="card menu-card">
@@ -67,7 +67,7 @@ export default function CateringMenus() {
         <div className="card">
           <p className="muted">{t("No menus match “")}{t(diet)}{t("” yet. Ask our kitchen about a custom menu when you request a quote.")}</p>
         </div>
-      ))}
+      )}
 
       <div style={{ marginTop: 24 }}>
         <Note icon={Info}>{t("Minimum 20 guests. Our kitchen staff review every quote within one business day before you pay.")}</Note>

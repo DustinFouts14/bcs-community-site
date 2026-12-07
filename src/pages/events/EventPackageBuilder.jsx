@@ -51,7 +51,7 @@ export default function EventPackageBuilder() {
         <Badge tone="gold">{t("Save 10%")}</Badge>
       </PageHead>
 
-      {t(roomFree ? (
+      {roomFree ? (
         <Note icon={CircleCheck} tone="success">
           {t("Room, equipment and catering are all available on")} {formatDate(search.date)} {t("for")} {t(search.guests)} {t("guests.")}
         </Note>
@@ -59,7 +59,7 @@ export default function EventPackageBuilder() {
         <Note icon={Info} tone="warm">
           {t(room.name)} {t("is booked on")} {formatDate(search.date)}. <Link to="/events" className="text-link">{t("Pick another date")}</Link> {t("to build this package.")}
         </Note>
-      ))}
+      )}
 
       <div className="layout-aside" style={{ marginTop: 24 }}>
         <div className="stack">

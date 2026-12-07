@@ -86,7 +86,7 @@ export default function Donate() {
             </p>
             <ChipGroup label="Amount" options={['$25', '$60', '$150', '$500', 'Other']} value={amount} onChange={setAmount} />
           </div>
-          {t(amount === 'Other' && (
+          {amount === 'Other' && (
             <Field
               label="Other amount (USD)"
               value={other}
@@ -96,7 +96,7 @@ export default function Donate() {
               aria-invalid={!dollars}
               hint={!dollars ? 'Enter an amount of at least $1.' : undefined}
             />
-          ))}
+          )}
           <Field type="select" label="Designate my gift" value={DESIGNATIONS[0]} options={DESIGNATIONS} />
           <div className="form-grid">
             <Field label="Full name" value={member.name} autoComplete="name" required />
@@ -106,7 +106,7 @@ export default function Donate() {
             <Checkbox label="Give anonymously" hint="Your name is never shown in public lists or reports." />
             <Checkbox label="Dedicate this gift in honor or memory of someone" onChange={(e) => setDedicate(e.target.checked)} />
           </div>
-          {t(dedicate && <Field label="In honor or memory of" placeholder="Name" required />)}
+          {dedicate && <Field label="In honor or memory of" placeholder="Name" required />}
           <hr className="divider" style={{ margin: 0 }} />
           <p className="row small text-success strong" style={{ gap: 6 }}>
             <Lock size={14} aria-hidden="true" /> {t("Secure payment")}

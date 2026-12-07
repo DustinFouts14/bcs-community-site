@@ -29,7 +29,7 @@ export default function Success() {
 
         <KeyValues rows={s.rows} />
 
-        {t(s.steps && (
+        {s.steps && (
           <div style={{ marginTop: 24, textAlign: 'left' }}>
             <h2 className="card-title" style={{ fontSize: 16, marginBottom: 12 }}>
               {t("What happens next")}
@@ -43,13 +43,13 @@ export default function Success() {
               ))}
             </ol>
           </div>
-        ))}
+        )}
 
-        {t(s.note && (
+        {s.note && (
           <div style={{ marginTop: 16, textAlign: 'left' }}>
             <Note icon={s.noteIcon === 'calendar' ? CalendarDays : Info}>{t(s.note)}</Note>
           </div>
-        ))}
+        )}
 
         <div className="row row--wrap" style={{ justifyContent: 'center', marginTop: 24 }}>
           {s.actions.map((a, i) => (
@@ -58,13 +58,13 @@ export default function Success() {
             </Button>
           ))}
         </div>
-        {t(s.extra && (
+        {s.extra && (
           <p style={{ marginTop: 18 }}>
             <Link to={s.extra.to} className="text-link">
               {t(s.extra.label)}
             </Link>
           </p>
-        ))}
+        )}
       </section>
     </div>
   );

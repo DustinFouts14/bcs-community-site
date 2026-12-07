@@ -5,7 +5,7 @@ import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { ChipGroup } from '../../components/Chip.jsx';
 import { PageHead, Photo, Quantity } from '../../components/ui.jsx';
-import { EQUIPMENT_CATEGORIES, equipment, rentalDates, rentalDays, rentalRange } from '../../data/services.js';
+import { EQUIPMENT_CATEGORIES, equipment, rentalDates, rentalDays, rentalRange, rentalSummary } from '../../data/services.js';
 import { addDays, isISODate } from '../../lib/dates.js';
 import { shortMoney } from '../../lib/format.js';
 import { useT } from '../../lib/i18n.js';
@@ -33,7 +33,7 @@ export default function EquipmentCatalog() {
 
   const inCart = equipment.filter((e) => qty[e.id] > 0);
   const perDay = inCart.reduce((sum, e) => sum + e.price * qty[e.id], 0);
-  const summary = inCart.map((e) => `${qty[e.id]} ${e.short.toLowerCase()}`).join(', ');
+  const summary = rentalSummary(dates);
 
   return (
     <div className="container page">
@@ -80,13 +80,13 @@ export default function EquipmentCatalog() {
                   <small>{t("/ day")}</small>
                 </p>
                 <div>
-                  {t(booked ? (
+                  {booked ? (
                     <Badge tone="coral">{t("Booked for these dates")}</Badge>
                   ) : (
                     <Badge tone={e.low ? 'gold' : 'green'}>
                       {t(e.available)} {t("of")} {t(e.total)} {t("available")}
                     </Badge>
-                  ))}
+                  )}
                 </div>
                 <div className="row row--between" style={{ marginTop: 6 }}>
                   <Quantity
@@ -95,7 +95,7 @@ export default function EquipmentCatalog() {
                     max={booked ? 0 : e.available}
                     onChange={(v) => setQty({ ...qty, [e.id]: v })}
                   />
-                  {t(booked ? (
+                  {booked ? (
                     <Button
                       variant="secondary"
                       size="small"
@@ -112,7 +112,7 @@ export default function EquipmentCatalog() {
                     >
                       {t(n > 0 ? 'Added' : 'Add')}
                     </Button>
-                  ))}
+                  )}
                 </div>
               </div>
             </li>
@@ -123,16 +123,16 @@ export default function EquipmentCatalog() {
       <div className="sticky-bar" style={{ marginTop: 28 }} aria-live="polite">
         <div>
           <p className="strong">{t("Your rental:")} {t(summary || 'nothing added yet')}</p>
-          {t(days > 0 ? (
+          {days > 0 ? (
             <p className="muted small">
-              {shortMoney(perDay)} {t("per day ·")} {t(days)} {t(days === 1 ? 'day' : 'days')} ({rentalRange(dates)}) ·{' '}
+              {shortMoney(perDay)} {t("per day ·")} {t(days)} {t(days === 1 ? 'day' : 'days')} ({t(rentalRange(dates))}) ·{' '}
               {t(dates.delivery === 'deliver' ? 'delivery and setup' : 'pick up at the center')}
             </p>
           ) : (
             <p className="small strong text-coral" role="alert">
               {t("The return date must be after the pick up date.")}
             </p>
-          ))}
+          )}
         </div>
         <Button
           to={days > 0 && inCart.length ? '/equipment/booking' : undefined}

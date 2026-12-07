@@ -93,7 +93,7 @@ export default function SignIn() {
         >
           {t("Send my code")}
         </Button>
-        {t(sent && (
+        {sent && (
           <fieldset style={{ border: 0, padding: 0, margin: '16px 0 0' }}>
             <legend className="field__label" style={{ marginBottom: 8 }}>
               {t("Enter the 6 digit code")}
@@ -118,12 +118,12 @@ export default function SignIn() {
               {t("Code sent to")} {t(who)} {t("· Resend in 0:42")}
             </p>
           </fieldset>
-        ))}
-        {t(error && (
+        )}
+        {error && (
           <p className="small strong text-coral" role="alert">
             {t(error)}
           </p>
-        ))}
+        )}
         <Button type="submit" block>
           {t("Verify and continue")}
         </Button>

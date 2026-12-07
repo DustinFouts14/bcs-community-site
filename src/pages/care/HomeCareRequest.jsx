@@ -84,7 +84,7 @@ export default function HomeCareRequest() {
             <div className="form-grid" style={{ marginTop: 16 }}>
               <Field type="select" label="Mobility" value="Uses a walker" options={['Walks without help', 'Uses a cane', 'Uses a walker', 'Uses a wheelchair']} />
               <Field type="select" label="Preferred language" value="Spanish" options={['English', 'Spanish']} />
-              <Field className="span-all" type="textarea" label="Anything else we should know?" value="Prefers morning visits. Has a small, friendly dog." />
+              <Field className="span-all" type="textarea" label="Anything else we should know?" value={t("Prefers morning visits. Has a small, friendly dog.")} />
             </div>
           </Card>
 
@@ -98,21 +98,21 @@ export default function HomeCareRequest() {
                 required
                 min="2026-10-30"
               />
-              {t(schedule === 'Recurring' ? (
+              {schedule === 'Recurring' ? (
                 <Field type="select" label="Days" value="Mon, Wed, Fri" options={['Mon, Wed, Fri', 'Tue, Thu', 'Every weekday', 'Weekends']} />
               ) : (
                 <div />
-              ))}
+              )}
               <Field type="select" label="Visit window" value="9:00 AM to 11:00 AM" options={['9:00 AM to 11:00 AM', '1:00 PM to 3:00 PM', '5:00 PM to 7:00 PM']} />
-              {t(schedule === 'Recurring' && (
+              {schedule === 'Recurring' && (
                 <Field type="select" label="Ends" value="After 12 weeks" options={['After 4 weeks', 'After 12 weeks', 'No end date']} />
-              ))}
+              )}
             </div>
             <div style={{ marginTop: 16 }}>
               <Note icon={ShieldCheck}>{t("Your care details are encrypted and visible to care coordinators only.")}</Note>
             </div>
             <div className="row row--end" style={{ marginTop: 20 }}>
-              {t(saved && <span className="muted small" role="status">{t("Draft saved")}</span>)}
+              {saved && <span className="muted small" role="status">{t("Draft saved")}</span>}
               <Button variant="secondary" onClick={() => setSaved(true)}>
                 {t("Save draft")}
               </Button>

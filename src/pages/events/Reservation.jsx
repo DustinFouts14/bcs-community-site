@@ -78,16 +78,16 @@ export default function Reservation() {
             />
             <Field type="select" label="Start time" value={start} onChange={(e) => setSearch({ time: `${e.target.value} to ${end}` })} options={TIMES} />
             <Field type="select" label="End time" value={end} onChange={(e) => setSearch({ time: `${start} to ${e.target.value}` })} options={TIMES} />
-            {t(problem && (
+            {problem && (
               <p className="small strong text-coral span-all" role="alert">
                 {t(problem)}
               </p>
-            ))}
+            )}
             <Field
               type="textarea"
               label="Setup notes"
               className="span-all"
-              value="Round tables for 120, a head table and space for a dance floor."
+              value={t("Round tables for 120, a head table and space for a dance floor.")}
             />
           </div>
           <hr className="divider" />

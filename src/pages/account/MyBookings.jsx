@@ -68,15 +68,15 @@ export default function MyBookings() {
                 <Globe size={15} aria-hidden="true" /> {t("Prefers")} {t(member.language)}
               </li>
               <li>
-                {t(prefs.email || prefs.sms ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />)}{' '}
+                {prefs.email || prefs.sms ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />}{' '}
                 {t(reminderSummary(prefs))}
               </li>
-              {t(prefs.muted.length > 0 && (
+              {prefs.muted.length > 0 && (
                 <li className="muted small" style={{ alignItems: 'flex-start' }}>
                   <BellOff size={15} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} /> {t("Off:")}{' '}
                   {prefs.muted.map((id) => NOTIFICATION_TYPES.find((type) => type.id === id).label.toLowerCase()).join(', ')}
                 </li>
-              ))}
+              )}
             </ul>
             <Button to="/my-bookings/profile" variant="secondary" size="small" block style={{ marginTop: 16 }}>
               {t("Edit profile")}
@@ -84,7 +84,7 @@ export default function MyBookings() {
           </div>
           <div className="card card--warm">
             <p className="eyebrow">{t("Monthly gift")}</p>
-            {t(g.monthly ? (
+            {g.monthly ? (
               <>
                 <p className="display" style={{ fontSize: 22, margin: '8px 0 10px' }}>
                   {money(g.monthly.amount).replace('.00', '')} {t("on the")} {t(g.monthly.day)}
@@ -103,16 +103,16 @@ export default function MyBookings() {
                   {t("Start a monthly gift")}
                 </Link>
               </>
-            ))}
+            )}
           </div>
         </aside>
 
         <section>
-          {t(added && (
+          {added && (
             <p className="note note--success row" role="status" style={{ gap: 10, marginBottom: 16, padding: '12px 16px', borderRadius: 12, background: 'var(--color-primary-soft)' }}>
               <CircleCheck size={18} aria-hidden="true" className="text-success" /> {t(added)}
             </p>
-          ))}
+          )}
           <div className="tabs" role="tablist" aria-label={t("Bookings")}>
             {TABS.map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
@@ -121,16 +121,16 @@ export default function MyBookings() {
             ))}
           </div>
 
-          {t(tab === 'upcoming' && (
+          {tab === 'upcoming' && (
             <div role="tabpanel" aria-label={t("Upcoming bookings")}>
               <p className="eyebrow" style={{ margin: '18px 0 12px' }}>
                 {t("Upcoming bookings")}
               </p>
-              {t(upcoming.length === 0 && (
+              {upcoming.length === 0 && (
                 <p className="card muted">
                   {t("Nothing booked yet.")} <Link to="/" className="text-link">{t("Find something to book")}</Link>
                 </p>
-              ))}
+              )}
               <ul className="plain stack" style={{ '--stack': '12px' }}>
                 {upcoming.map((b) => (
                   <li key={b.id} className="card" style={{ padding: '16px 18px' }}>
@@ -142,10 +142,10 @@ export default function MyBookings() {
                         </p>
                         <p className="strong">{t(b.title)}</p>
                         <p className="muted small">{t(b.meta)}</p>
-                        {t(b.confirmation && <p className="muted small">{t("Confirmation")} {t(b.confirmation)}</p>)}
+                        {b.confirmation && <p className="muted small">{t("Confirmation")} {t(b.confirmation)}</p>}
                       </div>
                       <Badge tone={b.status[1]}>{t(b.status[0])}</Badge>
-                      {t(b.actions.includes('details') && (
+                      {b.actions.includes('details') && (
                         <Button
                           variant="secondary"
                           size="small"
@@ -155,49 +155,49 @@ export default function MyBookings() {
                         >
                           {t("Details")}
                         </Button>
-                      ))}
-                      {t(b.actions.includes('modify') && (
+                      )}
+                      {b.actions.includes('modify') && (
                         <Button variant="secondary" size="small" aria-label={`Modify ${b.title}`} onClick={() => open('modify', { booking: b.id })}>
                           {t("Modify")}
                         </Button>
-                      ))}
-                      {t(b.actions.includes('cancel') && (
+                      )}
+                      {b.actions.includes('cancel') && (
                         <Button variant="ghost" size="small" aria-label={`Cancel ${b.title}`} onClick={() => open('modify', { booking: b.id, action: 'cancel' })}>
                           {t("Cancel")}
                         </Button>
-                      ))}
-                      {t(b.actions.includes('quote') && (
+                      )}
+                      {b.actions.includes('quote') && (
                         <Button to="/catering/quote" variant="secondary" size="small">
                           {t("View quote")}
                         </Button>
-                      ))}
+                      )}
                     </div>
-                    {t(openDetails === b.id && (
+                    {openDetails === b.id && (
                       <p className="muted small" style={{ margin: '12px 0 0 58px' }}>
                         {t(b.details ? `${b.details} ` : '')}
                         {reminder(b)} {t("Need to change this? Call (515) 555-0100.")}
                       </p>
-                    ))}
+                    )}
                   </li>
                 ))}
               </ul>
             </div>
-          ))}
+          )}
 
-          {t(tab !== 'upcoming' && (
+          {tab !== 'upcoming' && (
             <div role="tabpanel" style={{ marginTop: 18 }}>
               <SimpleList rows={tab === 'history' ? history : requests} />
             </div>
-          ))}
+          )}
 
-          {t(tab === 'upcoming' && (
+          {tab === 'upcoming' && (
             <>
               <p className="eyebrow" style={{ margin: '24px 0 12px' }}>
                 {t("Recent history")}
               </p>
               <SimpleList rows={history} />
             </>
-          ))}
+          )}
         </section>
       </div>
     </div>
@@ -208,7 +208,7 @@ function SimpleList({ rows }) {
   const t = useT();
   return (
     <ul className="plain card stack" style={{ '--stack': '10px', padding: '16px 18px' }}>
-      {t(rows.length === 0 && <li className="muted small">{t("Nothing here yet.")}</li>)}
+      {rows.length === 0 && <li className="muted small">{t("Nothing here yet.")}</li>}
       {rows.map(({ date, what, status }, i) => (
         <li key={`${what}-${i}`} className="row small">
           <span className="muted" style={{ width: 60 }}>

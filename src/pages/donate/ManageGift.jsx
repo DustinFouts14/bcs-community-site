@@ -63,11 +63,11 @@ export default function ManageGift() {
               <Checkbox label="Email me a receipt each month" defaultChecked />
             </div>
             <div className="row row--end">
-              {t(saved && (
+              {saved && (
                 <span className="small text-success strong" role="status" style={{ marginRight: 'auto' }}>
                   {t(saved)}
                 </span>
-              ))}
+              )}
               <Button variant="secondary" to="/my-bookings">
                 {t("Cancel")}
               </Button>

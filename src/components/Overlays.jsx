@@ -67,7 +67,7 @@ function NotificationsOverlay({ onClose }) {
         </button>
       </div>
 
-      {t(items.length === 0 && <p className="muted small" style={{ padding: '8px 14px' }}>{t("Every notification type is turned off.")}</p>)}
+      {items.length === 0 && <p className="muted small" style={{ padding: '8px 14px' }}>{t("Every notification type is turned off.")}</p>}
       <ul className="plain" style={{ display: 'grid', gap: 8 }}>
         {items.map((n) => {
           const Icon = ICONS[n.icon];
@@ -90,7 +90,7 @@ function NotificationsOverlay({ onClose }) {
               <span style={{ flex: 1 }}>
                 <span className="strong" style={{ display: 'block' }}>
                   {t(n.title)}
-                  {t(n.unread && <span className="sr-only"> {t("(unread)")}</span>)}
+                  {n.unread && <span className="sr-only"> {t("(unread)")}</span>}
                 </span>
                 <span className="muted small" style={{ display: 'block' }}>
                   {t(n.meta)}
@@ -114,7 +114,7 @@ function NotificationsOverlay({ onClose }) {
         })}
       </ul>
 
-      {t(prefs.muted.length > 0 && (
+      {prefs.muted.length > 0 && (
         <ul className="plain" style={{ display: 'grid', gap: 6, marginTop: 10 }}>
           {prefs.muted.map((type) => (
             <li key={type} className="row row--between small" style={{ padding: '6px 14px', background: 'var(--color-surface-alt)', borderRadius: 10 }}>
@@ -128,7 +128,7 @@ function NotificationsOverlay({ onClose }) {
             </li>
           ))}
         </ul>
-      ))}
+      )}
 
       <hr className="divider" style={{ margin: '16px 0 12px' }} />
       <div className="stack" style={{ '--stack': '10px' }}>
@@ -185,7 +185,7 @@ function LanguageOverlay({ onClose }) {
                 </span>
                 <span className="muted">{t(o.sub)}</span>
               </span>
-              {t(o.selected && <Check size={20} className="text-primary" aria-hidden="true" />)}
+              {o.selected && <Check size={20} className="text-primary" aria-hidden="true" />}
             </button>
           </li>
         ))}
@@ -288,11 +288,11 @@ function ModifyBookingOverlay({ onClose }) {
         <Button variant="secondary" onClick={onClose}>
           {t("Keep booking")}
         </Button>
-        {t(choice === 'cancel' ? (
+        {choice === 'cancel' ? (
           <Button onClick={() => setDone(cancelBooking(b.id))}>{t(cancelTitle)}</Button>
         ) : (
           <Button onClick={() => navigate(b.change ?? '/events/main-hall')}>{t("Pick a new time")}</Button>
-        ))}
+        )}
       </div>
     </Modal>
   );

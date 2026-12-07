@@ -114,11 +114,11 @@ export default function RoomDetails() {
               }}
               inputMode="numeric"
             />
-            {t(problem && (
+            {problem && (
               <p className="small strong text-coral" role="alert">
                 {t(problem)}
               </p>
-            ))}
+            )}
             <hr className="divider" style={{ margin: '4px 0' }} />
             <SummaryLines
               lines={[

@@ -79,11 +79,11 @@ export default function VolunteerSignUp() {
                 setError('');
               }}
             />
-            {t(roleCount === 0 && (
+            {roleCount === 0 && (
               <p className="small strong text-coral" style={{ marginTop: 8 }}>
                 {t("Pick at least one way to help.")}
               </p>
-            ))}
+            )}
             <h3 className="strong" style={{ margin: '20px 0 12px' }}>
               {t("When are you available?")}
             </h3>
@@ -105,11 +105,11 @@ export default function VolunteerSignUp() {
               <Checkbox label="I have a valid driver’s license and insurance" defaultChecked />
               <Checkbox label="I agree to a background check" hint="Required for driving and home care roles." defaultChecked required />
             </div>
-            {t(error && (
+            {error && (
               <p className="small strong text-coral" role="alert" style={{ marginTop: 12 }}>
                 {t(error)}
               </p>
-            ))}
+            )}
             <div className="row row--end" style={{ marginTop: 20 }}>
               <Button type="submit">{t("Submit application")}</Button>
             </div>
@@ -149,7 +149,7 @@ function FragmentRow({ slot, avail, toggle }) {
         const on = avail.has(key);
         return (
           <button key={key} type="button" aria-pressed={on} aria-label={t(`${d} ${slot.toLowerCase()}`)} onClick={() => toggle(key)}>
-            {t(on && <Check size={14} aria-hidden="true" />)}
+            {on && <Check size={14} aria-hidden="true" />}
           </button>
         );
       })}

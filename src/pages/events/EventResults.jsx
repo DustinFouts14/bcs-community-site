@@ -112,14 +112,14 @@ export default function EventResults() {
             </div>
           </div>
 
-          {t(shown.length === 0 && (
+          {shown.length === 0 && (
             <div className="card" style={{ textAlign: 'center' }}>
               <p className="strong">{t("No rooms are free on")} {t(dateLabel)} {t("for")} {t(search.guests)} {t("guests.")}</p>
               <p className="muted small" style={{ marginTop: 6 }}>
                 {t("Pick another date in the calendar, or lower the guest count.")}
               </p>
             </div>
-          ))}
+          )}
 
           <ul className="plain stack">
             {shown.map((room) => (
@@ -138,7 +138,7 @@ export default function EventResults() {
                       <MapPin size={15} aria-hidden="true" /> {t(room.location)}
                     </li>
                   </ul>
-                  <p style={{ fontSize: 14 }}>{room.features.join(' · ')}</p>
+                  <p style={{ fontSize: 14 }}>{room.features.map((f) => t(f)).join(' · ')}</p>
                   <div className="row row--between" style={{ marginTop: 4 }}>
                     <p className="price">
                       ${t(room.price)}
@@ -154,16 +154,16 @@ export default function EventResults() {
           </ul>
 
           <div className="stack" style={{ marginTop: 20, '--stack': '10px' }}>
-            {t(booked.length > 0 && (
+            {booked.length > 0 && (
               <Note tone="neutral">
                 {listNames(booked)} {t(booked.length === 1 ? 'is' : 'are')} {t("already booked on")} {t(dateLabel)}.
               </Note>
-            ))}
-            {t(tooSmall.length > 0 && (
+            )}
+            {tooSmall.length > 0 && (
               <Note tone="neutral">
                 {tooSmall.map((r) => `${r.name} (${r.capacity} ${t('guests')})`).join(', ')} {t(tooSmall.length === 1 ? 'is' : 'are')} {t("hidden because")} {t(tooSmall.length === 1 ? 'it is' : 'they are')} {t("too small for your group.")}
               </Note>
-            ))}
+            )}
           </div>
         </section>
       </div>

@@ -63,11 +63,11 @@ export default function DonationReceipt() {
             <Button variant="secondary" size="small" onClick={() => window.print()}>
               {t("Download PDF")}
             </Button>
-            {t(g.monthly && (
+            {g.monthly && (
               <Link to="/donate/manage" className="text-link">
                 {t("Manage monthly gift")}
               </Link>
-            ))}
+            )}
           </div>
         </Card>
 

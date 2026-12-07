@@ -69,11 +69,11 @@ export default function RideRequest() {
               <Field className="span-all" label="Drop off address" value="Mary Greeley Medical Center, 1111 Duff Ave" required minLength={5} />
               <Field type="date" label="Date" value={isISODate(params.get('date')) ? params.get('date') : '2026-11-05'} required min="2026-10-30" />
               <Field type="select" label="Pick up time" value="9:15 AM" options={['8:30 AM', '9:15 AM', '10:00 AM', '1:00 PM']} />
-              {t(trip !== 'oneway' ? (
+              {trip !== 'oneway' ? (
                 <Field type="select" label="Return pick up" value="11:30 AM" options={['11:00 AM', '11:30 AM', '12:00 PM', '3:00 PM']} />
               ) : (
                 <div />
-              ))}
+              )}
               <Field className="span-all" type="select" label="Who is riding?" value="1 rider and 1 companion" options={['1 rider', '1 rider and 1 companion', '2 riders']} />
             </div>
           </Card>

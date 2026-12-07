@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useLang, useT } from '../lib/i18n.js';
+import { homeFor } from './ui.jsx';
 
 /**
  * Figma: Button (component set 2:36)
@@ -13,8 +15,13 @@ export default function Button({
   className = '',
   type = 'button',
   children,
+  'aria-label': ariaLabel,
+  title,
   ...rest
 }) {
+  const t = useT();
+  const lang = useLang();
+  const text = { 'aria-label': t(ariaLabel), title: t(title) };
   const classes = [
     'btn',
     `btn--${variant}`,
@@ -27,14 +34,14 @@ export default function Button({
 
   if (to !== undefined) {
     return (
-      <Link to={to} className={classes} {...rest}>
-        {children}
+      <Link to={homeFor(to, lang)} className={classes} {...text} {...rest}>
+        {t(children)}
       </Link>
     );
   }
   return (
-    <button type={type} className={classes} {...rest}>
-      {children}
+    <button type={type} className={classes} {...text} {...rest}>
+      {t(children)}
     </button>
   );
 }

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
+import { useT } from '../../lib/i18n.js';
 
 /** Shared two-panel frame for 10.1 Sign In and 10.1.1 Create Account. */
 export default function AuthShell({ tab, aside, children }) {
+  const t = useT();
   return (
     <div className="container page">
       <div className="auth">
@@ -10,15 +12,15 @@ export default function AuthShell({ tab, aside, children }) {
           <span className="brand__mark brand__mark--accent" style={{ width: 48, height: 48 }} aria-hidden="true">
             <Heart size={22} />
           </span>
-          {aside}
+          {t(aside)}
         </div>
         <div className="auth__main">
-          <nav className="tabs" aria-label="Account" style={{ marginBottom: 24 }}>
+          <nav className="tabs" aria-label={t("Account")} style={{ marginBottom: 24 }}>
             <Link to="/sign-in" aria-current={tab === 'sign-in' ? 'page' : undefined}>
-              Sign in
+              {t("Sign in")}
             </Link>
             <Link to="/sign-in/create-account" aria-current={tab === 'create' ? 'page' : undefined}>
-              Create account
+              {t("Create account")}
             </Link>
           </nav>
           {children}

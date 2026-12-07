@@ -1,31 +1,45 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bell, BellOff, Globe, Mail, Phone } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Bell, BellOff, CircleCheck, Globe, Mail, Phone } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import { Avatar, IconCircle, PageHead } from '../../components/ui.jsx';
-import { NOTIFICATION_TYPES, history, member, notificationPrefs, reminderSummary, requests, upcomingBookings } from '../../data/account.js';
+import { NOTIFICATION_TYPES, notificationPrefs, reminderSummary, useMember } from '../../data/account.js';
+import { activity, giving } from '../../data/activity.js';
+import { money } from '../../lib/format.js';
+import SignedOut from './SignedOut.jsx';
 import { ICONS } from '../../lib/icons.js';
 import { useOverlay } from '../../lib/overlay.js';
+import { useT } from '../../lib/i18n.js';
 
-const TABS = [
-  ['upcoming', `Upcoming (${upcomingBookings.length})`],
-  ['history', 'History'],
-  ['requests', 'Requests'],
-];
 
 /* Figma: 10.3 My Bookings. Modify and Cancel open the "Modify or cancel reservation" overlay. */
 export default function MyBookings() {
+  const t = useT();
   const [tab, setTab] = useState('upcoming');
   const [openDetails, setOpenDetails] = useState(null);
   const { open } = useOverlay();
   const [prefs] = notificationPrefs.use();
+  const member = useMember();
+  const [{ upcoming, history, requests }] = activity.use();
+  const [g] = giving.use();
+  const added = useLocation().state?.added;
+  if (!member.signedIn) return <SignedOut what="your bookings" />;
+  const TABS = [
+    ['upcoming', `Upcoming (${upcoming.length})`],
+    ['history', 'History'],
+    ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`],
+  ];
+  const reminder = (b) =>
+    prefs.email || prefs.sms
+      ? `Reminders go out by ${[prefs.email && 'email', prefs.sms && 'text'].filter(Boolean).join(' and ')} the day before.`
+      : 'Email and text reminders are off, so check here for updates.';
 
   return (
     <div className="container page">
       <PageHead title="My Bookings" lead="Everything you’ve booked, requested and given, in one place.">
         <Button to="/" variant="secondary">
-          Book something new
+          {t("Book something new")}
         </Button>
       </PageHead>
 
@@ -36,130 +50,154 @@ export default function MyBookings() {
               <Avatar initials={member.initials} size="lg" />
             </div>
             <h2 className="card-title" style={{ marginTop: 12 }}>
-              {member.name}
+              {t(member.name)}
             </h2>
             <div className="row" style={{ justifyContent: 'center', gap: 6, marginTop: 6 }}>
-              <Badge tone="teal">Client</Badge>
-              <Badge tone="gold">Donor</Badge>
+              <Badge tone="teal">{t("Client")}</Badge>
+              <Badge tone="gold">{t("Donor")}</Badge>
             </div>
             <hr className="divider" style={{ margin: '16px 0' }} />
             <ul className="plain meta-list" style={{ textAlign: 'left', color: 'var(--color-ink)' }}>
               <li>
-                <Mail size={15} aria-hidden="true" /> {member.email}
+                <Mail size={15} aria-hidden="true" /> {t(member.email)}
               </li>
               <li>
-                <Phone size={15} aria-hidden="true" /> {member.phone}
+                <Phone size={15} aria-hidden="true" /> {t(member.phone)}
               </li>
               <li>
-                <Globe size={15} aria-hidden="true" /> Prefers {member.language}
+                <Globe size={15} aria-hidden="true" /> {t("Prefers")} {t(member.language)}
               </li>
               <li>
-                {prefs.email || prefs.sms ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />}{' '}
-                {reminderSummary(prefs)}
+                {t(prefs.email || prefs.sms ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />)}{' '}
+                {t(reminderSummary(prefs))}
               </li>
-              {prefs.muted.length > 0 && (
+              {t(prefs.muted.length > 0 && (
                 <li className="muted small" style={{ alignItems: 'flex-start' }}>
-                  <BellOff size={15} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} /> Off:{' '}
-                  {prefs.muted.map((id) => NOTIFICATION_TYPES.find((t) => t.id === id).label.toLowerCase()).join(', ')}
+                  <BellOff size={15} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} /> {t("Off:")}{' '}
+                  {prefs.muted.map((id) => NOTIFICATION_TYPES.find((type) => type.id === id).label.toLowerCase()).join(', ')}
                 </li>
-              )}
+              ))}
             </ul>
             <Button to="/my-bookings/profile" variant="secondary" size="small" block style={{ marginTop: 16 }}>
-              Edit profile
+              {t("Edit profile")}
             </Button>
           </div>
           <div className="card card--warm">
-            <p className="eyebrow">Monthly gift</p>
-            <p className="display" style={{ fontSize: 22, margin: '8px 0 10px' }}>
-              $60 on the 28th
-            </p>
-            <Link to="/donate/manage" className="text-link">
-              Manage gift
-            </Link>
+            <p className="eyebrow">{t("Monthly gift")}</p>
+            {t(g.monthly ? (
+              <>
+                <p className="display" style={{ fontSize: 22, margin: '8px 0 10px' }}>
+                  {money(g.monthly.amount).replace('.00', '')} {t("on the")} {t(g.monthly.day)}
+                  {t({ 1: 'st', 15: 'th', 28: 'th' }[g.monthly.day] ?? 'th')}
+                </p>
+                <Link to="/donate/manage" className="text-link">
+                  {t("Manage gift")}
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="muted" style={{ margin: '8px 0 10px' }}>
+                  {t("No monthly gift right now.")}
+                </p>
+                <Link to="/donate" className="text-link">
+                  {t("Start a monthly gift")}
+                </Link>
+              </>
+            ))}
           </div>
         </aside>
 
         <section>
-          <div className="tabs" role="tablist" aria-label="Bookings">
+          {t(added && (
+            <p className="note note--success row" role="status" style={{ gap: 10, marginBottom: 16, padding: '12px 16px', borderRadius: 12, background: 'var(--color-primary-soft)' }}>
+              <CircleCheck size={18} aria-hidden="true" className="text-success" /> {t(added)}
+            </p>
+          ))}
+          <div className="tabs" role="tablist" aria-label={t("Bookings")}>
             {TABS.map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
 
-          {tab === 'upcoming' && (
-            <div role="tabpanel" aria-label="Upcoming bookings">
+          {t(tab === 'upcoming' && (
+            <div role="tabpanel" aria-label={t("Upcoming bookings")}>
               <p className="eyebrow" style={{ margin: '18px 0 12px' }}>
-                Upcoming bookings
+                {t("Upcoming bookings")}
               </p>
+              {t(upcoming.length === 0 && (
+                <p className="card muted">
+                  {t("Nothing booked yet.")} <Link to="/" className="text-link">{t("Find something to book")}</Link>
+                </p>
+              ))}
               <ul className="plain stack" style={{ '--stack': '12px' }}>
-                {upcomingBookings.map((b) => (
-                  <li key={b.title} className="card" style={{ padding: '16px 18px' }}>
+                {upcoming.map((b) => (
+                  <li key={b.id} className="card" style={{ padding: '16px 18px' }}>
                     <div className="row row--wrap" style={{ gap: 14 }}>
                       <IconCircle icon={ICONS[b.icon]} />
                       <div style={{ flex: 1, minWidth: 200 }}>
                         <p className="eyebrow" style={{ fontSize: 11 }}>
-                          {b.kind}
+                          {t(b.kind)}
                         </p>
-                        <p className="strong">{b.title}</p>
-                        <p className="muted small">{b.meta}</p>
+                        <p className="strong">{t(b.title)}</p>
+                        <p className="muted small">{t(b.meta)}</p>
+                        {t(b.confirmation && <p className="muted small">{t("Confirmation")} {t(b.confirmation)}</p>)}
                       </div>
-                      <Badge tone={b.status[1]}>{b.status[0]}</Badge>
-                      {b.actions.includes('details') && (
+                      <Badge tone={b.status[1]}>{t(b.status[0])}</Badge>
+                      {t(b.actions.includes('details') && (
                         <Button
                           variant="secondary"
                           size="small"
-                          aria-expanded={openDetails === b.title}
-                          onClick={() => setOpenDetails(openDetails === b.title ? null : b.title)}
+                          aria-expanded={openDetails === b.id}
+                          aria-label={`Details: ${b.title}`}
+                          onClick={() => setOpenDetails(openDetails === b.id ? null : b.id)}
                         >
-                          Details
+                          {t("Details")}
                         </Button>
-                      )}
-                      {b.actions.includes('modify') && (
-                        <Button variant="secondary" size="small" onClick={() => open('modify')}>
-                          Modify
+                      ))}
+                      {t(b.actions.includes('modify') && (
+                        <Button variant="secondary" size="small" aria-label={`Modify ${b.title}`} onClick={() => open('modify', { booking: b.id })}>
+                          {t("Modify")}
                         </Button>
-                      )}
-                      {b.actions.includes('cancel') && (
-                        <Button variant="ghost" size="small" onClick={() => open('modify')}>
-                          Cancel
+                      ))}
+                      {t(b.actions.includes('cancel') && (
+                        <Button variant="ghost" size="small" aria-label={`Cancel ${b.title}`} onClick={() => open('modify', { booking: b.id, action: 'cancel' })}>
+                          {t("Cancel")}
                         </Button>
-                      )}
-                      {b.actions.includes('quote') && (
+                      ))}
+                      {t(b.actions.includes('quote') && (
                         <Button to="/catering/quote" variant="secondary" size="small">
-                          View quote
+                          {t("View quote")}
                         </Button>
-                      )}
+                      ))}
                     </div>
-                    {openDetails === b.title && (
+                    {t(openDetails === b.id && (
                       <p className="muted small" style={{ margin: '12px 0 0 58px' }}>
-                        {prefs.email || prefs.sms
-                          ? `Reminders go out by ${[prefs.email && 'email', prefs.sms && 'text'].filter(Boolean).join(' and ')} the day before.`
-                          : 'Email and text reminders are off, so check here for updates.'}{' '}
-                        Need to change this? Call (515) 555-0100.
+                        {t(b.details ? `${b.details} ` : '')}
+                        {reminder(b)} {t("Need to change this? Call (515) 555-0100.")}
                       </p>
-                    )}
+                    ))}
                   </li>
                 ))}
               </ul>
             </div>
-          )}
+          ))}
 
-          {tab !== 'upcoming' && (
+          {t(tab !== 'upcoming' && (
             <div role="tabpanel" style={{ marginTop: 18 }}>
               <SimpleList rows={tab === 'history' ? history : requests} />
             </div>
-          )}
+          ))}
 
-          {tab === 'upcoming' && (
+          {t(tab === 'upcoming' && (
             <>
               <p className="eyebrow" style={{ margin: '24px 0 12px' }}>
-                Recent history
+                {t("Recent history")}
               </p>
               <SimpleList rows={history} />
             </>
-          )}
+          ))}
         </section>
       </div>
     </div>
@@ -167,15 +205,17 @@ export default function MyBookings() {
 }
 
 function SimpleList({ rows }) {
+  const t = useT();
   return (
     <ul className="plain card stack" style={{ '--stack': '10px', padding: '16px 18px' }}>
-      {rows.map(([date, what, status]) => (
-        <li key={what} className="row small">
+      {t(rows.length === 0 && <li className="muted small">{t("Nothing here yet.")}</li>)}
+      {rows.map(({ date, what, status }, i) => (
+        <li key={`${what}-${i}`} className="row small">
           <span className="muted" style={{ width: 60 }}>
-            {date}
+            {t(date)}
           </span>
-          <span style={{ flex: 1, fontSize: 15 }}>{what}</span>
-          <span className="muted">{status}</span>
+          <span style={{ flex: 1, fontSize: 15 }}>{t(what)}</span>
+          <span className="muted">{t(status)}</span>
         </li>
       ))}
     </ul>

@@ -1482,3 +1482,16 @@ ul.plain {
     padding: 72px 16px 16px;
   }
 }
+
+/* Form validation: fields show coral once the visitor has edited them or tried to submit. */
+.field__input:user-invalid,
+.field__input[aria-invalid='true'],
+.check input:user-invalid {
+  border-color: var(--color-coral);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-coral) 18%, transparent);
+}
+.field__input[aria-invalid='true'] ~ .field__hint,
+.field__control:has(.field__input[aria-invalid='true']) + .field__hint {
+  color: var(--color-coral);
+  font-weight: 600;
+}

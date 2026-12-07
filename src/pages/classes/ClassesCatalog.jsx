@@ -6,12 +6,17 @@ import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { ChipGroup } from '../../components/Chip.jsx';
 import { PageHead, SeatBar } from '../../components/ui.jsx';
-import { CLASS_TYPES, DATE_FILTERS, classes, inDateRange, isFull, priceLabel } from '../../data/classes.js';
+import { CLASS_TYPES, DATE_FILTERS, classes as baseClasses, inDateRange, isFull, liveClass, priceLabel } from '../../data/classes.js';
+import { classSignups } from '../../data/activity.js';
+import { useT } from '../../lib/i18n.js';
 
 /* Figma: 4.1 Classes Catalog. Type, date and level filters work on the sample data, and start from
  * ?type=, ?dates= and ?level= so the Home page's Classes search lands on matching classes. */
 export default function ClassesCatalog() {
+  const t = useT();
   const [params] = useSearchParams();
+  const [signups] = classSignups.use();
+  const classes = baseClasses.map((c) => liveClass(c, signups));
   const pick = (key, allowed, fallback) => (allowed.includes(params.get(key)) ? params.get(key) : fallback);
   const [type, setType] = useState(() => pick('type', CLASS_TYPES, 'All'));
   const [dates, setDates] = useState(() => pick('dates', Object.keys(DATE_FILTERS), 'November and December'));
@@ -30,7 +35,7 @@ export default function ClassesCatalog() {
     (type === 'All' || c.type === type) &&
     (level === 'All levels' || c.level === level || c.level === 'All levels') &&
     inDateRange(c, dates);
-  const groups = CLASS_TYPES.map((t) => [t, classes.filter((c) => c.type === t && matches(c))]).filter(
+  const groups = CLASS_TYPES.map((type) => [type, classes.filter((c) => c.type === type && matches(c))]).filter(
     ([, list]) => list.length,
   );
 
@@ -45,7 +50,7 @@ export default function ClassesCatalog() {
       <div className="card row row--between row--wrap" style={{ alignItems: 'flex-end', gap: 20 }}>
         <div>
           <p className="field__label" style={{ marginBottom: 8 }}>
-            Class type
+            {t("Class type")}
           </p>
           <ChipGroup label="Class type" options={['All', ...CLASS_TYPES]} value={type} onChange={setType} />
         </div>
@@ -65,16 +70,16 @@ export default function ClassesCatalog() {
         </div>
       </div>
 
-      {groups.length === 0 && (
+      {t(groups.length === 0 && (
         <p className="muted" style={{ marginTop: 32 }}>
-          No classes match those filters.
+          {t("No classes match those filters.")}
         </p>
-      )}
+      ))}
 
       {groups.map(([groupName, list]) => (
         <section key={groupName} style={{ marginTop: 36 }} aria-labelledby={`group-${groupName}`}>
           <h2 id={`group-${groupName}`} className="section-title">
-            {groupName}
+            {t(groupName)}
           </h2>
           <ul className="plain grid-3" style={{ marginTop: 18 }}>
             {list.map((c) => {
@@ -82,29 +87,33 @@ export default function ClassesCatalog() {
               return (
                 <li key={c.slug} className="card class-card">
                   <div className="row" style={{ gap: 6 }}>
-                    <Badge tone="teal">{c.level}</Badge>
+                    <Badge tone="teal">{t(c.level)}</Badge>
                     <Badge tone={c.price === 0 ? 'green' : 'gold'}>{priceLabel(c)}</Badge>
                   </div>
-                  <h3 className="class-card__title">{c.title}</h3>
+                  <h3 className="class-card__title">{t(c.title)}</h3>
                   <ul className="plain meta-list">
                     <li>
-                      <CalendarDays size={15} aria-hidden="true" /> {c.when}
+                      <CalendarDays size={15} aria-hidden="true" /> {t(c.when)}
                     </li>
                     <li>
-                      <User size={15} aria-hidden="true" /> Instructor: {c.instructor}
+                      <User size={15} aria-hidden="true" /> {t("Instructor:")} {t(c.instructor)}
                     </li>
                   </ul>
                   <div className="row row--between small">
-                    {full ? (
+                    {t(c.registered ? (
+                      <span className="text-success strong">{t("You’re registered")}</span>
+                    ) : c.waitlisted ? (
+                      <span className="strong">{t("You’re on the waitlist ·")} {t(c.waitlist)} {t("waiting")}</span>
+                    ) : full ? (
                       <>
-                        <span className="text-coral strong">Class full</span>
-                        <span className="muted">{c.waitlist} on waitlist</span>
+                        <span className="text-coral strong">{t("Class full")}</span>
+                        <span className="muted">{t(c.waitlist)} {t("on waitlist")}</span>
                       </>
                     ) : (
                       <span className="strong">
-                        {c.seatsLeft} of {c.seats} seats left
+                        {t(c.seatsLeft)} {t("of")} {t(c.seats)} {t("seats left")}
                       </span>
-                    )}
+                    ))}
                   </div>
                   <SeatBar taken={c.seats - c.seatsLeft} total={c.seats} />
                   <div style={{ marginTop: 6 }}>
@@ -114,7 +123,7 @@ export default function ClassesCatalog() {
                       variant={full ? 'secondary' : 'primary'}
                       aria-label={`${full ? 'Join waitlist for' : 'Register for'} ${c.title}`}
                     >
-                      {full ? 'Join waitlist' : 'Register'}
+                      {t(full ? 'Join waitlist' : 'Register')}
                     </Button>
                   </div>
                 </li>

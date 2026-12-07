@@ -59,3 +59,13 @@ export function monthGrid(year, month) {
     days: new Date(Date.UTC(year, month + 1, 0)).getUTCDate(),
   };
 }
+
+/** The prototype's "today". Sample bookings and history are set around it, so new entries use it too. */
+export const TODAY = '2026-10-30';
+
+/** "Oct 30" */
+export function shortDate(iso, { lang = 'en' } = {}) {
+  if (!isISODate(iso)) return '';
+  const dt = parseISO(iso);
+  return lang === 'es' ? `${dt.getUTCDate()} de ${ES_MON[dt.getUTCMonth()]}` : `${MON[dt.getUTCMonth()]} ${dt.getUTCDate()}`;
+}

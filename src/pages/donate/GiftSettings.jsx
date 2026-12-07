@@ -6,22 +6,48 @@ import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { ChipGroup } from '../../components/Chip.jsx';
 import { BackLink, Card, Checkbox, Note, PageHead, RadioCards, SummaryLines } from '../../components/ui.jsx';
-import { DESIGNATIONS } from '../../data/services.js';
+import { giving, lastGift, nextGiftDate, pauseMonthlyGift, cancelMonthlyGift, yearTotal } from '../../data/activity.js';
+import { formatDate } from '../../lib/dates.js';
+import { money } from '../../lib/format.js';
+import { GiftChanges, NoMonthlyGift, useGiftForm } from './giftForm.jsx';
+import { useT } from '../../lib/i18n.js';
 
 /* Figma: 7.3 Manage Monthly Gift (the alternate gift settings frame) */
 export default function GiftSettings() {
+  const t = useT();
   const navigate = useNavigate();
   const [choice, setChoice] = useState('pause1');
   const [status, setStatus] = useState('');
+  const [saved, setSaved] = useState('');
+  const form = useGiftForm(['$25', '$60', '$100', '$150', 'Other']);
+  const [g] = giving.use();
+  const m = g.monthly;
+  const upcoming = nextGiftDate(m && { ...m, pausedUntil: null });
+  const short = (iso) => formatDate(iso, { year: false }).replace(/^\w+, /, '');
+  const after = (n) => {
+    if (!upcoming) return '';
+    const [y, mo] = upcoming.split('-').map(Number);
+    return new Date(Date.UTC(y, mo - 1 + n, m.day)).toISOString().slice(0, 10);
+  };
 
   const confirm = () => {
-    if (choice === 'cancel') navigate('/success/gift-cancelled');
-    else setStatus(choice === 'pause1' ? 'Paused. Your Dec 28 gift is skipped.' : 'Paused for 3 months. Your gift restarts on Mar 28.');
+    if (choice === 'cancel') {
+      cancelMonthlyGift();
+      navigate('/success/gift-cancelled');
+      return;
+    }
+    const restart = pauseMonthlyGift(choice === 'pause1' ? 1 : 3);
+    setStatus(
+      choice === 'pause1'
+        ? `Paused. Your ${short(upcoming)} gift is skipped.`
+        : `Paused for 3 months. Your gift restarts on ${short(restart)}.`,
+    );
   };
+  if (!m) return <NoMonthlyGift />;
 
   return (
     <div className="container page">
-      <BackLink to="/my-bookings">Back to My Bookings</BackLink>
+      <BackLink to="/my-bookings">{t("Back to My Bookings")}</BackLink>
       <PageHead
         title="Manage your monthly gift"
         lead="Change your amount, date, designation or card any time. Changes apply to your next gift."
@@ -34,24 +60,21 @@ export default function GiftSettings() {
             style={{ '--stack': '16px' }}
             onSubmit={(e) => {
               e.preventDefault();
-              navigate('/my-bookings');
+              if (form.save(e.currentTarget)) setSaved('Saved. Your next gift uses these settings.');
             }}
           >
-            <h2 className="card-title">Gift details</h2>
-            <div>
-              <p className="field__label" style={{ marginBottom: 8 }}>
-                Monthly amount
-              </p>
-              <ChipGroup label="Monthly amount" options={['$25', '$60', '$100', '$150', 'Other']} defaultValue="$60" />
-            </div>
-            <div className="form-grid">
-              <Field type="select" label="Charge date" value="28th of each month" options={['1st of each month', '15th of each month', '28th of each month']} />
-              <Field type="select" label="Designate my gift" value={DESIGNATIONS[0]} options={DESIGNATIONS} />
-              <Field type="select" label="Payment method" value="Visa ending 4242" options={['Visa ending 4242', 'Add a new card']} />
-            </div>
-            <Checkbox label="Give anonymously" hint="Your name is never shown in public lists or reports." />
+            <h2 className="card-title">{t("Gift details")}</h2>
+            <GiftChanges form={form} />
+            <Checkbox label="Give anonymously" hint="Your name is never shown in public lists or reports." defaultChecked={Boolean(m.anonymous)} />
             <div className="row row--end">
-              <Button type="submit">Save changes</Button>
+              {t(saved && (
+                <span className="small text-success strong" role="status" style={{ marginRight: 'auto' }}>
+                  {t(saved)}
+                </span>
+              ))}
+              <Button type="submit" disabled={!form.dollars}>
+                {t("Save changes")}
+              </Button>
             </div>
           </form>
 
@@ -65,53 +88,58 @@ export default function GiftSettings() {
                 setStatus('');
               }}
               options={[
-                { value: 'pause1', title: 'Pause 1 month', desc: 'Skip the Dec 28 gift' },
-                { value: 'pause3', title: 'Pause 3 months', desc: 'Restart on Mar 28' },
+                { value: 'pause1', title: 'Pause 1 month', desc: `Skip the ${short(upcoming)} gift` },
+                { value: 'pause3', title: 'Pause 3 months', desc: `Restart on ${short(after(3))}` },
                 { value: 'cancel', title: 'Cancel monthly gift', desc: 'No more charges' },
               ]}
             />
             <div className="row row--end" style={{ marginTop: 16 }}>
-              {status && (
+              {t(status && (
                 <span className="text-success small strong" role="status">
-                  {status}
+                  {t(status)}
                 </span>
-              )}
+              ))}
               <Button variant="secondary" onClick={confirm}>
-                Confirm
+                {t("Confirm")}
               </Button>
             </div>
           </Card>
         </div>
 
         <aside className="stack">
-          <Card title="Your giving" action={<Badge tone="green">Active</Badge>}>
+          <Card title="Your giving" action={<Badge tone="green">{t("Active")}</Badge>}>
             <p className="price">
-              $60<small>per month</small>
+              {money(m.amount).replace('.00', '')}
+              <small>{t("per month")}</small>
             </p>
             <div style={{ marginTop: 16 }}>
               <SummaryLines
                 lines={[
-                  ['Next gift', 'Nov 28, 2026'],
-                  ['Giving since', 'Oct 28, 2026'],
-                  ['Given this year', '$60.00'],
+                  ['Next gift', formatDate(nextGiftDate(m)).replace(/^\w+, /, '')],
+                  ['Giving since', formatDate(m.since).replace(/^\w+, /, '')],
+                  ['Given this year', money(yearTotal(g))],
                   ['Card', 'Visa ending 4242'],
                 ]}
               />
             </div>
           </Card>
           <Card title="History">
+            {t(lastGift(g) && (
             <div className="row row--between">
               <span>
-                <span style={{ display: 'block' }}>Oct 28, 2026 · $60.00</span>
-                <span className="muted small">Receipt BCS-D-20931</span>
+                <span style={{ display: 'block' }}>
+                  {formatDate(lastGift(g).date).replace(/^\w+, /, '')} · {money(lastGift(g).amount)}
+                </span>
+                <span className="muted small">{t("Receipt")} {t(lastGift(g).receipt)}</span>
               </span>
               <Link to="/donate/receipt" className="text-link">
-                Receipt
+                {t("Receipt")}
               </Link>
             </div>
+            ))}
           </Card>
           <Note icon={Mail} tone="neutral">
-            Tax receipts are emailed after every gift. A yearly summary is sent each January.
+            {t("Tax receipts are emailed after every gift. A yearly summary is sent each January.")}
           </Note>
         </aside>
       </div>

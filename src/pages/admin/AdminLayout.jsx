@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Bell,
   ChartColumn,
@@ -14,7 +15,8 @@ import {
 } from 'lucide-react';
 import { ScrollManager } from '../../components/Layout.jsx';
 import { Avatar } from '../../components/ui.jsx';
-import { admin } from '../../data/account.js';
+import { admin, staffState } from '../../data/account.js';
+import { activity, pendingRequests } from '../../data/activity.js';
 
 // Only Dashboard and the coordination tools have frames in the prototype; the rest are shown but inactive.
 const NAV = [
@@ -31,6 +33,22 @@ const NAV = [
 
 /** Staff layout for 10.6 Admin Dashboard and 5.2/6.2 Care and Ride Coordination (no public header/footer). */
 export default function AdminLayout() {
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const [staff] = staffState.use();
+  const [a] = activity.use();
+  const pending = pendingRequests(a).filter((b) => !staff.reviewed.includes(b.id)).length +
+    admin.reviews.filter((r) => r.title !== 'Catering quote' && !staff.reviewed.includes(r.title)).length;
+  // Search across the staff tools' sample data.
+  const index = [
+    ...admin.reviews.map((r) => [r.title, r.meta, '/admin#reviews']),
+    ...staff.inventory.map(([item, stock]) => [item, `${stock} in stock`, '/admin']),
+    ...admin.caregivers.map((c) => [c.name, c.meta, '/admin/coordination']),
+    ...staff.rides.map((r) => [r.trip, `${r.time} · ${r.driver}`, '/admin/coordination#dispatch']),
+    ...a.upcoming.map((b) => [b.title, `${b.kind} · ${b.meta}`, '/admin#reviews']),
+  ];
+  const term = q.trim().toLowerCase();
+  const results = term ? index.filter(([t, m]) => `${t} ${m}`.toLowerCase().includes(term)).slice(0, 8) : [];
   return (
     <div className="admin">
       <ScrollManager />
@@ -69,10 +87,59 @@ export default function AdminLayout() {
           <label className="sr-only" htmlFor="admin-search">
             Search people, bookings, items
           </label>
-          <input id="admin-search" type="search" className="admin__search" placeholder="Search people, bookings, items" />
+          <div style={{ position: 'relative', flex: 1, maxWidth: 420 }}>
+            <input
+              id="admin-search"
+              type="search"
+              className="admin__search"
+              placeholder="Search people, bookings, items"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setQ('')}
+              aria-controls="admin-search-results"
+              aria-expanded={Boolean(term)}
+              autoComplete="off"
+              style={{ width: '100%' }}
+            />
+            {term && (
+              <ul
+                id="admin-search-results"
+                className="plain card card--shadow"
+                role="listbox"
+                aria-label="Search results"
+                style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 20, padding: 8 }}
+              >
+                {results.length === 0 && <li className="muted small" style={{ padding: 8 }}>No matches for “{q.trim()}”.</li>}
+                {results.map(([t, m, to]) => (
+                  <li key={`${t}-${m}`} role="option" aria-selected="false">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQ('');
+                        navigate(to);
+                      }}
+                      style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%', padding: 8, borderRadius: 8 }}
+                    >
+                      <span className="strong small" style={{ display: 'block' }}>
+                        {t}
+                      </span>
+                      <span className="muted small">{m}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <div className="row">
-            <button type="button" className="icon-btn" aria-label="Notifications">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`Needs review: ${pending}`}
+              title={`${pending} ${pending === 1 ? 'item needs' : 'items need'} review`}
+              onClick={() => navigate('/admin#reviews')}
+            >
               <Bell size={20} />
+              {pending > 0 && <span className="icon-btn__dot" />}
             </button>
             <Avatar initials={admin.initials} />
             <span className="small strong">{admin.name} · Admin</span>

@@ -5,8 +5,11 @@ import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { ChipGroup } from '../../components/Chip.jsx';
 import { Checkbox, IconCircle, Note, PageHead, Segmented } from '../../components/ui.jsx';
-import { member } from '../../data/account.js';
+import { useMember } from '../../data/account.js';
+import { recordGift } from '../../data/activity.js';
+import { RULES, formValues } from '../../lib/format.js';
 import { DESIGNATIONS } from '../../data/services.js';
+import { useT } from '../../lib/i18n.js';
 
 const IMPACT = [
   [Car, '$25', 'covers a round trip ride to a medical appointment'],
@@ -16,13 +19,16 @@ const IMPACT = [
 
 /* Figma: 7.1 Donate */
 export default function Donate() {
+  const t = useT();
   const navigate = useNavigate();
+  const member = useMember();
   const [frequency, setFrequency] = useState('Monthly');
   const [amount, setAmount] = useState('$60');
   const [other, setOther] = useState('75');
   const [dedicate, setDedicate] = useState(false);
 
   const value = amount === 'Other' ? `$${other || 0}` : amount;
+  const dollars = Number(value.replace(/[^\d]/g, ''));
   const cta = frequency === 'Monthly' ? `Give ${value} monthly` : `Give ${value}`;
 
   return (
@@ -40,16 +46,16 @@ export default function Donate() {
                 <IconCircle icon={Icon} tone="gold" />
                 <span>
                   <span className="price" style={{ fontSize: 24, display: 'block' }}>
-                    {amt}
+                    {t(amt)}
                   </span>
-                  <span className="muted">{text}</span>
+                  <span className="muted">{t(text)}</span>
                 </span>
               </li>
             ))}
           </ul>
           <div style={{ marginTop: 16 }}>
             <Note icon={ShieldCheck}>
-              Best Community Service is a 501(c)(3) nonprofit. Gifts are tax deductible as allowed by law.
+              {t("Best Community Service is a 501(c)(3) nonprofit. Gifts are tax deductible as allowed by law.")}
             </Note>
           </div>
         </div>
@@ -57,48 +63,65 @@ export default function Donate() {
         <form
           className="card card--lg card--shadow stack"
           style={{ '--stack': '16px', marginTop: 24 }}
-          aria-label="Donation"
+          aria-label={t("Donation")}
           onSubmit={(e) => {
             e.preventDefault();
+            if (!dollars) return;
+            const v = formValues(e.currentTarget);
+            recordGift({
+              amount: dollars,
+              frequency,
+              designation: v['Designate my gift'],
+              anonymous: Boolean(v['Give anonymously']),
+              honoree: v['In honor or memory of'] || null,
+            });
             navigate('/donate/receipt');
           }}
         >
-          <p className="eyebrow">One time and recurring giving</p>
+          <p className="eyebrow">{t("One time and recurring giving")}</p>
           <Segmented label="How often" options={['One time', 'Monthly']} value={frequency} onChange={setFrequency} />
           <div>
             <p className="field__label" style={{ marginBottom: 8 }}>
-              Amount
+              {t("Amount")}
             </p>
             <ChipGroup label="Amount" options={['$25', '$60', '$150', '$500', 'Other']} value={amount} onChange={setAmount} />
           </div>
-          {amount === 'Other' && (
-            <Field label="Other amount (USD)" value={other} onChange={(e) => setOther(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" />
-          )}
+          {t(amount === 'Other' && (
+            <Field
+              label="Other amount (USD)"
+              value={other}
+              onChange={(e) => setOther(e.target.value.replace(/[^\d]/g, ''))}
+              inputMode="numeric"
+              required
+              aria-invalid={!dollars}
+              hint={!dollars ? 'Enter an amount of at least $1.' : undefined}
+            />
+          ))}
           <Field type="select" label="Designate my gift" value={DESIGNATIONS[0]} options={DESIGNATIONS} />
           <div className="form-grid">
-            <Field label="Full name" value={member.name} autoComplete="name" />
-            <Field label="Email" value={member.email} inputType="email" autoComplete="email" />
+            <Field label="Full name" value={member.name} autoComplete="name" required />
+            <Field label="Email" value={member.email} inputType="email" autoComplete="email" required />
           </div>
           <div className="checks">
             <Checkbox label="Give anonymously" hint="Your name is never shown in public lists or reports." />
             <Checkbox label="Dedicate this gift in honor or memory of someone" onChange={(e) => setDedicate(e.target.checked)} />
           </div>
-          {dedicate && <Field label="In honor or memory of" placeholder="Name" />}
+          {t(dedicate && <Field label="In honor or memory of" placeholder="Name" required />)}
           <hr className="divider" style={{ margin: 0 }} />
           <p className="row small text-success strong" style={{ gap: 6 }}>
-            <Lock size={14} aria-hidden="true" /> Secure payment
+            <Lock size={14} aria-hidden="true" /> {t("Secure payment")}
           </p>
           <div className="form-grid form-grid--3">
-            <Field className="span-all" label="Card number" placeholder="1234 5678 9012 3456" inputMode="numeric" autoComplete="cc-number" />
-            <Field label="Expiration" placeholder="MM / YY" autoComplete="cc-exp" />
-            <Field label="Security code" placeholder="CVC" inputMode="numeric" autoComplete="cc-csc" />
-            <Field label="ZIP" placeholder="50010" inputMode="numeric" autoComplete="postal-code" />
+            <Field className="span-all" label="Card number" placeholder="1234 5678 9012 3456" autoComplete="cc-number" {...RULES.cardNumber} />
+            <Field label="Expiration" placeholder="MM / YY" autoComplete="cc-exp" {...RULES.cardExp} />
+            <Field label="Security code" placeholder="CVC" autoComplete="cc-csc" {...RULES.cvc} />
+            <Field label="ZIP" placeholder="50010" autoComplete="postal-code" {...RULES.zip} />
           </div>
-          <Button type="submit" variant="accent" block>
-            {cta}
+          <Button type="submit" variant="accent" block disabled={!dollars}>
+            {t(cta)}
           </Button>
           <p className="muted small">
-            {frequency === 'Monthly' ? 'Cancel or change your monthly gift any time.' : 'A receipt is emailed right away.'}
+            {t(frequency === 'Monthly' ? 'Cancel or change your monthly gift any time.' : 'A receipt is emailed right away.')}
           </p>
         </form>
       </div>

@@ -4,26 +4,29 @@ import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { MultiChipGroup } from '../../components/Chip.jsx';
 import { Checkbox } from '../../components/ui.jsx';
-import { member } from '../../data/account.js';
+import { member, signIn } from '../../data/account.js';
+import { startFresh } from '../../data/activity.js';
+import { formValues } from '../../lib/format.js';
 import AuthShell from './AuthShell.jsx';
+import { useT } from '../../lib/i18n.js';
 
 /* Figma: 10.1.1 Create Account */
 export default function CreateAccount() {
+  const t = useT();
   const navigate = useNavigate();
   return (
     <AuthShell
       tab="create"
       aside={
         <>
-          <h1 className="auth__title">Join your neighbors.</h1>
+          <h1 className="auth__title">{t("Join your neighbors.")}</h1>
           <p>
-            A free account lets you book services, sign up for classes, request rides and care, and keep track of it all
-            in one place.
+            {t("A free account lets you book services, sign up for classes, request rides and care, and keep track of it all in one place.")}
           </p>
           <ul className="plain stack" style={{ '--stack': '10px' }}>
-            {['Book and pay in a few steps', 'Get reminders by text or email', 'Use the site in English or Spanish'].map((t) => (
-              <li key={t} className="row">
-                <Check size={18} aria-hidden="true" /> {t}
+            {['Book and pay in a few steps', 'Get reminders by text or email', 'Use the site in English or Spanish'].map((point) => (
+              <li key={point} className="row">
+                <Check size={18} aria-hidden="true" /> {t(point)}
               </li>
             ))}
           </ul>
@@ -31,28 +34,45 @@ export default function CreateAccount() {
       }
     >
       <h2 className="display" style={{ fontSize: 30 }}>
-        Create your account
+        {t("Create your account")}
       </h2>
       <p className="muted" style={{ margin: '12px 0 20px' }}>
-        It takes about a minute. We’ll text you a code to confirm your phone.
+        {t("It takes about a minute. We’ll text you a code to confirm your phone.")}
       </p>
       <form
         className="stack"
         style={{ '--stack': '16px' }}
         onSubmit={(e) => {
           e.preventDefault();
+          const v = formValues(e.currentTarget);
+          startFresh();
+          signIn({
+            name: v['Full name'].trim(),
+            email: v.Email.trim(),
+            phone: v['Mobile phone'].trim(),
+            language: v['Preferred language'],
+            address: '',
+          });
           navigate('/my-bookings/profile');
         }}
       >
-        <Field label="Full name" value={member.name} autoComplete="name" />
+        <Field label="Full name" value={member.name} autoComplete="name" required minLength={2} />
         <div className="form-grid">
-          <Field label="Email" value={member.email} inputType="email" autoComplete="email" />
-          <Field label="Mobile phone" value={member.phone} inputType="tel" autoComplete="tel" />
+          <Field label="Email" value={member.email} inputType="email" autoComplete="email" required />
+          <Field
+            label="Mobile phone"
+            value={member.phone}
+            inputType="tel"
+            autoComplete="tel"
+            required
+            pattern="[\d\s().+\-]{10,}"
+            title="A 10 digit phone number, like (515) 555-0142"
+          />
         </div>
         <Field type="select" label="Preferred language" value="Español" options={['English', 'Español']} />
         <div>
           <p className="field__label" style={{ marginBottom: 8 }}>
-            What brings you here?
+            {t("What brings you here?")}
           </p>
           <MultiChipGroup
             label="What brings you here?"
@@ -64,7 +84,7 @@ export default function CreateAccount() {
           <Checkbox
             label={
               <>
-                I agree to the <Link className="text-primary" to="/support#privacy">terms of use and privacy notice</Link>
+                {t("I agree to the")} <Link className="text-primary" to="/support#privacy">{t("terms of use and privacy notice")}</Link>
               </>
             }
             defaultChecked
@@ -73,12 +93,12 @@ export default function CreateAccount() {
           <Checkbox label="Text me booking reminders" defaultChecked />
         </div>
         <Button type="submit" block>
-          Create account
+          {t("Create account")}
         </Button>
         <p className="muted small" style={{ textAlign: 'center' }}>
-          Already have an account?{' '}
+          {t("Already have an account?")}{' '}
           <Link to="/sign-in" className="text-link">
-            Sign in
+            {t("Sign in")}
           </Link>
         </p>
       </form>

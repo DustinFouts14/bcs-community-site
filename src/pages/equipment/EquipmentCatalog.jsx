@@ -8,14 +8,17 @@ import { PageHead, Photo, Quantity } from '../../components/ui.jsx';
 import { EQUIPMENT_CATEGORIES, equipment, rentalDates, rentalDays, rentalRange } from '../../data/services.js';
 import { addDays, isISODate } from '../../lib/dates.js';
 import { shortMoney } from '../../lib/format.js';
+import { useT } from '../../lib/i18n.js';
 
 /* Figma: 2.1 Equipment Catalog. Quantities, dates and the rental bar are live; the dates are shared
  * with Rental Booking, checkout and the confirmation (data/services.js rentalDates). */
 export default function EquipmentCatalog() {
+  const t = useT();
   const [category, setCategory] = useState('Tables and chairs');
-  const [qty, setQty] = useState(Object.fromEntries(equipment.map((e) => [e.id, e.qty])));
   const [waitlisted, setWaitlisted] = useState(new Set());
   const [dates, setDates] = rentalDates.use();
+  const qty = dates.qty;
+  const setQty = (next) => setDates({ qty: next });
   const days = rentalDays(dates);
   // Moving the pick up date keeps the same rental length.
   const setPickUp = (iso) => {
@@ -40,7 +43,7 @@ export default function EquipmentCatalog() {
         lead="Tables, chairs, linens and sound for your event, with live counts for your dates."
       />
 
-      <form className="card search-bar" onSubmit={(e) => e.preventDefault()} aria-label="Rental dates">
+      <form className="card search-bar" onSubmit={(e) => e.preventDefault()} aria-label={t("Rental dates")}>
         <Field type="date" label="Pick up" value={dates.pickUp} onChange={(e) => setPickUp(e.target.value)} />
         <Field
           type="date"
@@ -49,8 +52,14 @@ export default function EquipmentCatalog() {
           min={addDays(dates.pickUp, 1)}
           onChange={(e) => isISODate(e.target.value) && setDates({ returnDate: e.target.value })}
         />
-        <Field type="select" label="Delivery" value="Pick up at the center" options={['Pick up at the center', 'Deliver and set up']} />
-        <Button type="submit">Check availability</Button>
+        <Field
+          type="select"
+          label="Delivery"
+          value={dates.delivery === 'deliver' ? 'Deliver and set up' : 'Pick up at the center'}
+          onChange={(e) => setDates({ delivery: e.target.value === 'Deliver and set up' ? 'deliver' : 'pickup' })}
+          options={['Pick up at the center', 'Deliver and set up']}
+        />
+        <Button type="submit">{t("Check availability")}</Button>
       </form>
 
       <div style={{ margin: '24px 0' }}>
@@ -65,19 +74,19 @@ export default function EquipmentCatalog() {
             <li key={e.id} className="card product-card">
               <Photo icon={Package} tone={e.tone} height={136} style={{ borderRadius: 0 }} />
               <div className="product-card__body">
-                <h2 className="product-card__name">{e.name}</h2>
+                <h2 className="product-card__name">{t(e.name)}</h2>
                 <p className="price" style={{ fontSize: 22 }}>
                   {shortMoney(e.price)}
-                  <small>/ day</small>
+                  <small>{t("/ day")}</small>
                 </p>
                 <div>
-                  {booked ? (
-                    <Badge tone="coral">Booked for these dates</Badge>
+                  {t(booked ? (
+                    <Badge tone="coral">{t("Booked for these dates")}</Badge>
                   ) : (
                     <Badge tone={e.low ? 'gold' : 'green'}>
-                      {e.available} of {e.total} available
+                      {t(e.available)} {t("of")} {t(e.total)} {t("available")}
                     </Badge>
-                  )}
+                  ))}
                 </div>
                 <div className="row row--between" style={{ marginTop: 6 }}>
                   <Quantity
@@ -86,14 +95,14 @@ export default function EquipmentCatalog() {
                     max={booked ? 0 : e.available}
                     onChange={(v) => setQty({ ...qty, [e.id]: v })}
                   />
-                  {booked ? (
+                  {t(booked ? (
                     <Button
                       variant="secondary"
                       size="small"
                       onClick={() => setWaitlisted(new Set(waitlisted).add(e.id))}
                       disabled={waitlisted.has(e.id)}
                     >
-                      {waitlisted.has(e.id) ? 'On waitlist' : 'Join waitlist'}
+                      {t(waitlisted.has(e.id) ? 'On waitlist' : 'Join waitlist')}
                     </Button>
                   ) : (
                     <Button
@@ -101,9 +110,9 @@ export default function EquipmentCatalog() {
                       onClick={() => n === 0 && setQty({ ...qty, [e.id]: 1 })}
                       aria-label={n > 0 ? `${e.name} added` : `Add ${e.name}`}
                     >
-                      {n > 0 ? 'Added' : 'Add'}
+                      {t(n > 0 ? 'Added' : 'Add')}
                     </Button>
-                  )}
+                  ))}
                 </div>
               </div>
             </li>
@@ -113,19 +122,24 @@ export default function EquipmentCatalog() {
 
       <div className="sticky-bar" style={{ marginTop: 28 }} aria-live="polite">
         <div>
-          <p className="strong">Your rental: {summary || 'nothing added yet'}</p>
-          {days > 0 ? (
+          <p className="strong">{t("Your rental:")} {t(summary || 'nothing added yet')}</p>
+          {t(days > 0 ? (
             <p className="muted small">
-              {shortMoney(perDay)} per day · {days} {days === 1 ? 'day' : 'days'} ({rentalRange(dates)}) · delivery available
+              {shortMoney(perDay)} {t("per day ·")} {t(days)} {t(days === 1 ? 'day' : 'days')} ({rentalRange(dates)}) ·{' '}
+              {t(dates.delivery === 'deliver' ? 'delivery and setup' : 'pick up at the center')}
             </p>
           ) : (
             <p className="small strong text-coral" role="alert">
-              The return date must be after the pick up date.
+              {t("The return date must be after the pick up date.")}
             </p>
-          )}
+          ))}
         </div>
-        <Button to={days > 0 ? '/equipment/booking' : undefined} disabled={days === 0} aria-disabled={!inCart.length || days === 0}>
-          Continue to booking
+        <Button
+          to={days > 0 && inCart.length ? '/equipment/booking' : undefined}
+          disabled={days === 0 || !inCart.length}
+          aria-disabled={!inCart.length || days === 0}
+        >
+          {t("Continue to booking")}
         </Button>
       </div>
     </div>

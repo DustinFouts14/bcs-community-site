@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Info, Minus, Plus, X } from 'lucide-react';
-import { isISODate, longDate, monthGrid, monthName, monthOf, toISO } from '../lib/dates.js';
+import { formatDate, isISODate, longDate, monthGrid, monthName, monthOf, toISO } from '../lib/dates.js';
+import { useLang, useT } from '../lib/i18n.js';
+
+/* Shared pieces translate their own text props with t(), so pages pass English and form field
+ * names (taken from labels) stay English in both languages. */
+
+/** Spanish home is /es; every other link keeps its path (the language is saved, not in the URL). */
+export const homeFor = (to, lang) => (to === '/' && lang === 'es' ? '/es' : to);
 
 /* ---------- Navigation helpers ---------- */
 
 export function Breadcrumbs({ items }) {
+  const t = useT();
+  const lang = useLang();
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={t('Breadcrumb')}>
       <ol className="breadcrumbs plain" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {items.map(([label, to], i) => {
           const last = i === items.length - 1;
           return (
             <li key={label} className="row" style={{ gap: 8 }}>
-              {last ? <span aria-current="page">{label}</span> : <Link to={to}>{label}</Link>}
+              {last ? <span aria-current="page">{t(label)}</span> : <Link to={homeFor(to, lang)}>{t(label)}</Link>}
               {!last && <span aria-hidden="true">/</span>}
             </li>
           );
@@ -26,11 +35,13 @@ export function Breadcrumbs({ items }) {
 /** Back link. With `to` it goes there; without, it goes back in history (Figma "Back" action). */
 export function BackLink({ to, children = 'Back', fallback = '/' }) {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useLang();
   if (to) {
     return (
-      <Link to={to} className="back-link">
+      <Link to={homeFor(to, lang)} className="back-link">
         <ArrowLeft size={16} aria-hidden="true" />
-        {children}
+        {t(children)}
       </Link>
     );
   }
@@ -38,18 +49,19 @@ export function BackLink({ to, children = 'Back', fallback = '/' }) {
     <button
       type="button"
       className="back-link"
-      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(fallback))}
+      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(homeFor(fallback, lang)))}
     >
       <ArrowLeft size={16} aria-hidden="true" />
-      {children}
+      {t(children)}
     </button>
   );
 }
 
 export function ArrowLink({ to, children }) {
+  const t = useT();
   return (
     <Link to={to} className="text-link">
-      {children}
+      {t(children)}
       <ArrowRight size={16} aria-hidden="true" />
     </Link>
   );
@@ -57,14 +69,15 @@ export function ArrowLink({ to, children }) {
 
 /** Page title block with optional lead text and a right-side slot. */
 export function PageHead({ title, lead, children, crumbs, back }) {
+  const t = useT();
   return (
     <>
       {crumbs && <Breadcrumbs items={crumbs} />}
       {back}
       <div className="page-head">
         <div>
-          <h1 className="page-title">{title}</h1>
-          {lead && <p className="page-lead">{lead}</p>}
+          <h1 className="page-title">{t(title)}</h1>
+          {lead && <p className="page-lead">{t(lead)}</p>}
         </div>
         {children}
       </div>
@@ -75,11 +88,12 @@ export function PageHead({ title, lead, children, crumbs, back }) {
 /* ---------- Surfaces ---------- */
 
 export function Card({ title, refId, action, children, className = '', titleDisplay = false, ...rest }) {
+  const t = useT();
   return (
     <section className={`card ${className}`} {...rest}>
       {(title || refId || action) && (
         <div className="card-head">
-          {title && <h2 className={`card-title${titleDisplay ? ' card-title--display' : ''}`}>{title}</h2>}
+          {title && <h2 className={`card-title${titleDisplay ? ' card-title--display' : ''}`}>{t(title)}</h2>}
           {refId && <span className="card-head__ref">{refId}</span>}
           {action}
         </div>
@@ -90,19 +104,21 @@ export function Card({ title, refId, action, children, className = '', titleDisp
 }
 
 export function Note({ icon: Icon = Info, tone, children, className = '' }) {
+  const t = useT();
   return (
     <div className={`note${tone ? ` note--${tone}` : ''} ${className}`}>
       <Icon size={16} aria-hidden="true" />
-      <div>{children}</div>
+      <div>{t(children)}</div>
     </div>
   );
 }
 
 export function Photo({ icon: Icon, label = 'Photo', tone = 'teal', height = 160, style }) {
+  const t = useT();
   return (
-    <div className={`photo photo--${tone}`} style={{ minHeight: height, ...style }} role="img" aria-label={label}>
+    <div className={`photo photo--${tone}`} style={{ minHeight: height, ...style }} role="img" aria-label={t(label)}>
       {Icon && <Icon size={28} aria-hidden="true" />}
-      {label && <span>{label}</span>}
+      {label && <span>{t(label)}</span>}
     </div>
   );
 }
@@ -119,10 +135,10 @@ export function IconCircle({ icon: Icon, tone, size = 'md' }) {
   );
 }
 
-export function Avatar({ initials, size }) {
+export function Avatar({ initials, size, photo }) {
   return (
-    <span className={`avatar${size === 'lg' ? ' avatar--lg' : ''}`} aria-hidden="true">
-      {initials}
+    <span className={`avatar${size === 'lg' ? ' avatar--lg' : ''}`} aria-hidden="true" style={photo ? { overflow: 'hidden', padding: 0 } : undefined}>
+      {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initials}
     </span>
   );
 }
@@ -130,8 +146,9 @@ export function Avatar({ initials, size }) {
 /* ---------- Checkout pieces ---------- */
 
 export function Stepper({ steps, current }) {
+  const t = useT();
   return (
-    <ol className="stepper plain" aria-label="Progress" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+    <ol className="stepper plain" aria-label={t('Progress')} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
       {steps.map((label, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'todo';
         return (
@@ -142,7 +159,7 @@ export function Stepper({ steps, current }) {
               aria-current={state === 'current' ? 'step' : undefined}
             >
               <span className="stepper__dot">{state === 'done' ? <Check size={14} /> : i + 1}</span>
-              <span className="stepper__label">{label}</span>
+              <span className="stepper__label">{t(label)}</span>
             </span>
           </li>
         );
@@ -153,18 +170,19 @@ export function Stepper({ steps, current }) {
 
 /** Rows of [label, value] pairs with an optional total row. */
 export function SummaryLines({ lines, total, totalLabel = 'Total' }) {
+  const t = useT();
   return (
     <div className="lines">
       {lines.map(([label, value]) => (
         <div className="line" key={label}>
-          <span>{label}</span>
-          <span>{value}</span>
+          <span>{t(label)}</span>
+          <span>{t(value)}</span>
         </div>
       ))}
       {total !== undefined && (
         <div className="line line--total">
-          <span>{totalLabel}</span>
-          <span>{total}</span>
+          <span>{t(totalLabel)}</span>
+          <span>{t(total)}</span>
         </div>
       )}
     </div>
@@ -173,12 +191,13 @@ export function SummaryLines({ lines, total, totalLabel = 'Total' }) {
 
 /** Label/value list used on confirmation and receipt pages. */
 export function KeyValues({ rows, className = '' }) {
+  const t = useT();
   return (
     <dl className={`kv ${className}`}>
       {rows.map(([k, v]) => (
         <div key={k}>
-          <dt>{k}</dt>
-          <dd>{v}</dd>
+          <dt>{t(k)}</dt>
+          <dd>{t(v)}</dd>
         </div>
       ))}
     </dl>
@@ -189,14 +208,15 @@ export function KeyValues({ rows, className = '' }) {
 
 /** On/off switch (role="switch"); shows "On" or "Off" beside the track. */
 export function Switch({ label, checked, onChange, hint }) {
+  const t = useT();
   return (
     <div className="switch-row">
       <span>
-        <span style={{ display: 'block' }}>{label}</span>
-        {hint && <span className="muted small">{hint}</span>}
+        <span style={{ display: 'block' }}>{t(label)}</span>
+        {hint && <span className="muted small">{t(hint)}</span>}
       </span>
-      <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch" onClick={() => onChange(!checked)}>
-        <span className={`switch__text ${checked ? 'text-success' : 'muted'}`}>{checked ? 'On' : 'Off'}</span>
+      <button type="button" role="switch" aria-checked={checked} aria-label={t(label)} className="switch" onClick={() => onChange(!checked)}>
+        <span className={`switch__text ${checked ? 'text-success' : 'muted'}`}>{checked ? t('On') : t('Off')}</span>
         <span className="switch__track" aria-hidden="true">
           <span className="switch__thumb" />
         </span>
@@ -205,14 +225,15 @@ export function Switch({ label, checked, onChange, hint }) {
   );
 }
 
-export function Checkbox({ label, hint, defaultChecked = false, checked, ...rest }) {
+export function Checkbox({ label, hint, defaultChecked = false, checked, name = typeof label === 'string' ? label : undefined, ...rest }) {
+  const t = useT();
   const state = checked === undefined ? { defaultChecked } : { checked };
   return (
     <label className="check">
-      <input type="checkbox" {...state} {...rest} />
+      <input type="checkbox" name={name} {...state} {...rest} />
       <span>
-        {label}
-        {hint && <span className="check__hint">{hint}</span>}
+        {t(label)}
+        {hint && <span className="check__hint">{t(hint)}</span>}
       </span>
     </label>
   );
@@ -220,10 +241,11 @@ export function Checkbox({ label, hint, defaultChecked = false, checked, ...rest
 
 /** Radio choices drawn as cards (service style, delivery, trip type...). */
 export function RadioCards({ name, options, value, defaultValue, onChange, cols }) {
+  const t = useT();
   const [inner, setInner] = useState(defaultValue ?? options[0]?.value);
   const current = value ?? inner;
   return (
-    <div className="radio-cards" role="radiogroup" aria-label={name} style={{ '--cols': cols ?? options.length }}>
+    <div className="radio-cards" role="radiogroup" aria-label={t(name)} style={{ '--cols': cols ?? options.length }}>
       {options.map((opt) => {
         const selected = opt.value === current;
         return (
@@ -240,9 +262,9 @@ export function RadioCards({ name, options, value, defaultValue, onChange, cols 
           >
             <span className="radio-card__dot" />
             <span>
-              <span className="radio-card__title">{opt.title}</span>
-              {opt.desc && <span className="radio-card__desc">{opt.desc}</span>}
-              {opt.price && <span className="radio-card__price">{opt.price}</span>}
+              <span className="radio-card__title">{t(opt.title)}</span>
+              {opt.desc && <span className="radio-card__desc">{t(opt.desc)}</span>}
+              {opt.price && <span className="radio-card__price">{t(opt.price)}</span>}
             </span>
           </button>
         );
@@ -252,11 +274,12 @@ export function RadioCards({ name, options, value, defaultValue, onChange, cols 
 }
 
 export function Segmented({ options, value, onChange, label }) {
+  const t = useT();
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className="segmented" role="group" aria-label={t(label)}>
       {options.map((opt) => (
         <button key={opt} type="button" aria-pressed={opt === value} onClick={() => onChange(opt)}>
-          {opt}
+          {t(opt)}
         </button>
       ))}
     </div>
@@ -264,15 +287,16 @@ export function Segmented({ options, value, onChange, label }) {
 }
 
 export function Quantity({ value, onChange, label, min = 0, max = 999 }) {
+  const t = useT();
   return (
     <div className="qty">
-      <button type="button" aria-label={`Fewer ${label}`} onClick={() => onChange(Math.max(min, value - 1))}>
+      <button type="button" aria-label={t(`Fewer ${label}`)} onClick={() => onChange(Math.max(min, value - 1))}>
         <Minus size={14} />
       </button>
-      <output aria-live="polite" aria-label={`${label} quantity`}>
+      <output aria-live="polite" aria-label={t(`${label} quantity`)}>
         {value}
       </output>
-      <button type="button" aria-label={`More ${label}`} onClick={() => onChange(Math.min(max, value + 1))}>
+      <button type="button" aria-label={t(`More ${label}`)} onClick={() => onChange(Math.min(max, value + 1))}>
         <Plus size={14} />
       </button>
     </div>
@@ -280,10 +304,11 @@ export function Quantity({ value, onChange, label, min = 0, max = 999 }) {
 }
 
 export function SeatBar({ taken, total }) {
+  const t = useT();
   const full = taken >= total;
   const pct = Math.round((taken / total) * 100);
   return (
-    <div className={`seat-bar${full ? ' seat-bar--full' : ''}`} role="img" aria-label={`${taken} of ${total} seats taken`}>
+    <div className={`seat-bar${full ? ' seat-bar--full' : ''}`} role="img" aria-label={t(`${taken} of ${total} seats taken`)}>
       <span style={{ width: `${pct}%` }} />
     </div>
   );
@@ -297,6 +322,8 @@ export function SeatBar({ taken, total }) {
  * follows value when it is changed somewhere else (for example in a date field).
  */
 export function Calendar({ value, onChange, isBooked = () => false }) {
+  const t = useT();
+  const lang = useLang();
   const [view, setView] = useState(() => (isISODate(value) ? monthOf(value) : { year: 2026, month: 10 }));
   useEffect(() => {
     if (!isISODate(value)) return;
@@ -310,23 +337,24 @@ export function Calendar({ value, onChange, isBooked = () => false }) {
       const d = new Date(Date.UTC(year, month + n, 1));
       return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
     });
-  const title = `${monthName(view.month)} ${view.year}`;
+  const title = lang === 'es' ? `${monthName(view.month, 'es')} de ${view.year}` : `${monthName(view.month)} ${view.year}`;
+  const dows = lang === 'es' ? ['D', 'L', 'M', 'M', 'J', 'V', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
   return (
     <div className="calendar">
       <div className="calendar__head">
         <span aria-live="polite">{title}</span>
         <span className="row" style={{ gap: 4 }}>
-          <button type="button" className="icon-btn" aria-label="Previous month" style={{ width: 28, height: 28 }} onClick={() => step(-1)}>
+          <button type="button" className="icon-btn" aria-label={t('Previous month')} style={{ width: 28, height: 28 }} onClick={() => step(-1)}>
             <ChevronLeft size={18} />
           </button>
-          <button type="button" className="icon-btn" aria-label="Next month" style={{ width: 28, height: 28 }} onClick={() => step(1)}>
+          <button type="button" className="icon-btn" aria-label={t('Next month')} style={{ width: 28, height: 28 }} onClick={() => step(1)}>
             <ChevronRight size={18} />
           </button>
         </span>
       </div>
       <div className="calendar__grid" role="group" aria-label={title}>
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+        {dows.map((d, i) => (
           <span key={i} className="calendar__dow" aria-hidden="true">
             {d}
           </span>
@@ -343,7 +371,7 @@ export function Calendar({ value, onChange, isBooked = () => false }) {
               style={d === 1 ? { gridColumnStart: firstWeekday + 1 } : undefined}
               disabled={booked}
               aria-pressed={selected}
-              aria-label={`${longDate(iso)}${booked ? ', booked' : ''}`}
+              aria-label={lang === 'es' ? `${formatDate(iso, { lang })}${booked ? ', reservado' : ''}` : `${longDate(iso)}${booked ? ', booked' : ''}`}
               onClick={() => onChange?.(iso)}
             >
               {d}
@@ -352,8 +380,8 @@ export function Calendar({ value, onChange, isBooked = () => false }) {
         })}
       </div>
       <div className="calendar__legend">
-        <span>Selected</span>
-        <span>Booked</span>
+        <span>{t('Selected')}</span>
+        <span>{t('Booked')}</span>
       </div>
     </div>
   );
@@ -363,6 +391,7 @@ export function Calendar({ value, onChange, isBooked = () => false }) {
 
 export function Modal({ label, onClose, children, size, placement, showClose = true }) {
   const ref = useRef(null);
+  const t = useT();
 
   useEffect(() => {
     const prev = document.activeElement;
@@ -388,11 +417,11 @@ export function Modal({ label, onClose, children, size, placement, showClose = t
         className={`modal${size ? ` modal--${size}` : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label={label}
+        aria-label={t(label)}
         tabIndex={-1}
       >
         {showClose && (
-          <button type="button" className="icon-btn modal__close" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn modal__close" onClick={onClose} aria-label={t('Close')}>
             <X size={20} />
           </button>
         )}

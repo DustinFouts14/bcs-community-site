@@ -162,6 +162,19 @@ export const classes = [
 
 export const getClass = (slug) => classes.find((c) => c.slug === slug);
 export const isFull = (c) => c.seatsLeft === 0;
+
+/** A class with this browser's sign ups applied (signups = the classSignups store in data/activity.js). */
+export const liveClass = (c, signups) => {
+  const registered = signups.registered.includes(c.slug);
+  const waitlisted = signups.waitlisted.includes(c.slug);
+  return {
+    ...c,
+    registered,
+    waitlisted,
+    seatsLeft: Math.max(0, c.seatsLeft - (registered ? 1 : 0)),
+    waitlist: (c.waitlist ?? 0) + (waitlisted ? 1 : 0),
+  };
+};
 export const priceLabel = (c) => (c.price === 0 ? 'Free' : `$${c.price}`);
 
 /** Date filter options for the catalog. A class matches a month when any of its sessions falls in it. */

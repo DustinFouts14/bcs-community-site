@@ -5,6 +5,9 @@ import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { MultiChipGroup } from '../../components/Chip.jsx';
 import { Card, Checkbox, Note, PageHead } from '../../components/ui.jsx';
+import { volunteering } from '../../data/activity.js';
+import { formAll, formValues, listText } from '../../lib/format.js';
+import { useT } from '../../lib/i18n.js';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SLOTS = ['Morning', 'Afternoon', 'Evening'];
@@ -12,8 +15,16 @@ const START = new Set(['Morning-Thu', 'Morning-Sat', 'Afternoon-Sat', 'Evening-T
 
 /* Figma: 8.1 Volunteer Sign Up */
 export default function VolunteerSignUp() {
+  const t = useT();
   const navigate = useNavigate();
   const [avail, setAvail] = useState(START);
+  const [roleCount, setRoleCount] = useState(2);
+  const [error, setError] = useState('');
+  // "Tue and Thu evenings, Thu and Sat mornings, Sat afternoons"
+  const availability = SLOTS.map((slot) => [slot, DAYS.filter((d) => avail.has(`${slot}-${d}`))])
+    .filter(([, days]) => days.length)
+    .map(([slot, days]) => `${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days[days.length - 1]}` : days[0]} ${slot.toLowerCase()}s`)
+    .join(', ');
   const toggle = (key) =>
     setAvail((prev) => {
       const next = new Set(prev);
@@ -34,14 +45,26 @@ export default function VolunteerSignUp() {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
+            const roles = formAll(e.currentTarget, 'Roles');
+            if (!roles.length) return setError('Pick at least one way to help.');
+            if (!avail.size) return setError('Pick at least one time you’re available.');
+            const v = formValues(e.currentTarget);
+            volunteering.set({
+              applicant: { name: v['Full name'].trim(), email: v.Email.trim() },
+              application: [
+                ['Roles', listText(roles)],
+                ['Languages', v.Languages],
+                ['Availability', availability.charAt(0).toUpperCase() + availability.slice(1)],
+              ],
+            });
             navigate('/success/volunteer-application');
           }}
         >
           <Card title="About you">
             <div className="form-grid">
-              <Field label="Full name" value="Daniel Ortiz" autoComplete="name" />
-              <Field label="Email" value="daniel.ortiz@email.com" inputType="email" autoComplete="email" />
-              <Field label="Phone" value="(515) 555-0107" inputType="tel" autoComplete="tel" />
+              <Field label="Full name" value="Daniel Ortiz" autoComplete="name" required minLength={2} />
+              <Field label="Email" value="daniel.ortiz@email.com" inputType="email" autoComplete="email" required />
+              <Field label="Phone" value="(515) 555-0107" inputType="tel" autoComplete="tel" required pattern="[\d\s().+\-]{10,}" title="A 10 digit phone number" />
               <Field type="select" label="Languages" value="English and Spanish" options={['English', 'Spanish', 'English and Spanish']} />
             </div>
           </Card>
@@ -51,15 +74,24 @@ export default function VolunteerSignUp() {
               label="Roles"
               options={['Teaching', 'Driving', 'Caregiving', 'Event setup', 'Kitchen help', 'Office help']}
               defaultSelected={['Teaching', 'Driving']}
+              onChange={(r) => {
+                setRoleCount(r.length);
+                setError('');
+              }}
             />
+            {t(roleCount === 0 && (
+              <p className="small strong text-coral" style={{ marginTop: 8 }}>
+                {t("Pick at least one way to help.")}
+              </p>
+            ))}
             <h3 className="strong" style={{ margin: '20px 0 12px' }}>
-              When are you available?
+              {t("When are you available?")}
             </h3>
-            <div className="avail" role="group" aria-label="Weekly availability">
+            <div className="avail" role="group" aria-label={t("Weekly availability")}>
               <span />
               {DAYS.map((d) => (
                 <span key={d} className="avail__day">
-                  {d}
+                  {t(d)}
                 </span>
               ))}
               {SLOTS.map((slot) => (
@@ -73,8 +105,13 @@ export default function VolunteerSignUp() {
               <Checkbox label="I have a valid driver’s license and insurance" defaultChecked />
               <Checkbox label="I agree to a background check" hint="Required for driving and home care roles." defaultChecked required />
             </div>
+            {t(error && (
+              <p className="small strong text-coral" role="alert" style={{ marginTop: 12 }}>
+                {t(error)}
+              </p>
+            ))}
             <div className="row row--end" style={{ marginTop: 20 }}>
-              <Button type="submit">Submit application</Button>
+              <Button type="submit">{t("Submit application")}</Button>
             </div>
           </Card>
         </form>
@@ -89,13 +126,13 @@ export default function VolunteerSignUp() {
                 'Log your hours and see your impact.',
               ].map((s, i) => (
                 <li key={s}>
-                  <span className="numbered__n">{i + 1}</span>
-                  {s}
+                  <span className="numbered__n">{t(i + 1)}</span>
+                  {t(s)}
                 </li>
               ))}
             </ol>
           </Card>
-          <Note icon={Info}>Applications reach an admin for approval before you can be scheduled.</Note>
+          <Note icon={Info}>{t("Applications reach an admin for approval before you can be scheduled.")}</Note>
         </aside>
       </div>
     </div>
@@ -103,15 +140,16 @@ export default function VolunteerSignUp() {
 }
 
 function FragmentRow({ slot, avail, toggle }) {
+  const t = useT();
   return (
     <>
-      <span>{slot}</span>
+      <span>{t(slot)}</span>
       {DAYS.map((d) => {
         const key = `${slot}-${d}`;
         const on = avail.has(key);
         return (
-          <button key={key} type="button" aria-pressed={on} aria-label={`${d} ${slot.toLowerCase()}`} onClick={() => toggle(key)}>
-            {on && <Check size={14} aria-hidden="true" />}
+          <button key={key} type="button" aria-pressed={on} aria-label={t(`${d} ${slot.toLowerCase()}`)} onClick={() => toggle(key)}>
+            {t(on && <Check size={14} aria-hidden="true" />)}
           </button>
         );
       })}

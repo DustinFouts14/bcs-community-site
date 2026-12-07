@@ -9,12 +9,14 @@ import { CLEANING_FEE, eventSearch, getRoom, isRoomBooked } from '../../data/roo
 import { formatDate } from '../../lib/dates.js';
 import { equipment, menus } from '../../data/services.js';
 import { money, shortMoney } from '../../lib/format.js';
+import { useT } from '../../lib/i18n.js';
 
 const PACKAGE_ITEMS = ['round-table', 'folding-chair', 'tablecloth', 'pa-system'];
 const START_QTY = { 'round-table': 15, 'folding-chair': 120, tablecloth: 15, 'pa-system': 1 };
 
 /* Figma: 9.1 Event Package Builder. Totals update live; the 10% bundle discount is applied to all three. */
 export default function EventPackageBuilder() {
+  const t = useT();
   const room = getRoom('main-hall');
   const [search] = eventSearch.use();
   const roomFree = !isRoomBooked(room, search.date);
@@ -33,9 +35,9 @@ export default function EventPackageBuilder() {
     <div className="card-head">
       <div className="row">
         <IconCircle icon={Icon} size="sm" />
-        <h2 className="card-title">{title}</h2>
+        <h2 className="card-title">{t(title)}</h2>
       </div>
-      <Badge tone={free ? 'green' : 'coral'}>{free ? 'Available' : 'Booked'}</Badge>
+      <Badge tone={free ? 'green' : 'coral'}>{t(free ? 'Available' : 'Booked')}</Badge>
     </div>
   );
 
@@ -46,18 +48,18 @@ export default function EventPackageBuilder() {
         title="Build an event package"
         lead="Pick a room, equipment and catering. We check all three for your date and take 10% off."
       >
-        <Badge tone="gold">Save 10%</Badge>
+        <Badge tone="gold">{t("Save 10%")}</Badge>
       </PageHead>
 
-      {roomFree ? (
+      {t(roomFree ? (
         <Note icon={CircleCheck} tone="success">
-          Room, equipment and catering are all available on {formatDate(search.date)} for {search.guests} guests.
+          {t("Room, equipment and catering are all available on")} {formatDate(search.date)} {t("for")} {t(search.guests)} {t("guests.")}
         </Note>
       ) : (
         <Note icon={Info} tone="warm">
-          {room.name} is booked on {formatDate(search.date)}. <Link to="/events" className="text-link">Pick another date</Link> to build this package.
+          {t(room.name)} {t("is booked on")} {formatDate(search.date)}. <Link to="/events" className="text-link">{t("Pick another date")}</Link> {t("to build this package.")}
         </Note>
-      )}
+      ))}
 
       <div className="layout-aside" style={{ marginTop: 24 }}>
         <div className="stack">
@@ -68,13 +70,13 @@ export default function EventPackageBuilder() {
                 <Building2 size={24} />
               </span>
               <div style={{ flex: 1 }}>
-                <p className="strong">{room.name}</p>
+                <p className="strong">{t(room.name)}</p>
                 <p className="muted small">
-                  {formatDate(search.date, { year: false })} · {search.time} · up to {room.capacity} guests
+                  {formatDate(search.date, { year: false })} · {t(search.time)} {t("· up to")} {t(room.capacity)} {t("guests")}
                 </p>
               </div>
               <Link to="/events" className="text-link" style={{ marginRight: 12 }}>
-                Change
+                {t("Change")}
               </Link>
             </div>
           </section>
@@ -85,8 +87,8 @@ export default function EventPackageBuilder() {
               {items.map((e) => (
                 <li key={e.id} className="row row--between">
                   <span>
-                    <span style={{ display: 'block' }}>{e.name}</span>
-                    <span className="muted small">{shortMoney(e.price)} / day</span>
+                    <span style={{ display: 'block' }}>{t(e.name)}</span>
+                    <span className="muted small">{shortMoney(e.price)} {t("/ day")}</span>
                   </span>
                   <Quantity
                     label={e.name}
@@ -120,12 +122,12 @@ export default function EventPackageBuilder() {
 
         <aside className="stack">
           <div className="card card--shadow">
-            <p className="eyebrow">Bundled pricing</p>
+            <p className="eyebrow">{t("Bundled pricing")}</p>
             <h2 className="card-title" style={{ marginTop: 10 }}>
-              Your package
+              {t("Your package")}
             </h2>
             <p className="muted small" style={{ margin: '6px 0 16px' }}>
-              {formatDate(search.date)} · {search.guests} guests
+              {formatDate(search.date)} · {t(search.guests)} {t("guests")}
             </p>
             <hr className="divider" style={{ margin: '0 0 14px' }} />
             <SummaryLines
@@ -138,11 +140,11 @@ export default function EventPackageBuilder() {
               total={money(total)}
             />
             <Button to={roomFree ? '/checkout/event-package' : undefined} disabled={!roomFree} block style={{ marginTop: 18 }}>
-              Check out once
+              {t("Check out once")}
             </Button>
           </div>
           <Note icon={Info}>
-            Single checkout: one payment covers all three. You can still change each part later from My Bookings.
+            {t("Single checkout: one payment covers all three. You can still change each part later from My Bookings.")}
           </Note>
         </aside>
       </div>

@@ -2,20 +2,19 @@ import { Link, useParams } from 'react-router-dom';
 import { CalendarDays, CircleCheck, Info } from 'lucide-react';
 import Button from '../components/Button.jsx';
 import { KeyValues, Note } from '../components/ui.jsx';
-import { getSuccess } from '../data/orders.js';
-import { eventSearch } from '../data/rooms.js';
-import { rentalDates } from '../data/services.js';
+import { getSuccess, resolveEntry, useOrderContext } from '../data/orders.js';
 import NotFound from './NotFound.jsx';
+import { useT } from '../lib/i18n.js';
 
 /* Figma: 1.2.2 Booking Confirmation and every confirmation, "Registration Successful",
  * "Shift Sign Up Successful", "Application Submitted", "Tickets Requested" and
  * "Monthly Gift Cancelled" frame. One template, data in data/orders.js. */
 export default function Success() {
+  const t = useT();
   const base = getSuccess(useParams().id);
-  const [search] = eventSearch.use();
-  const [rental] = rentalDates.use();
+  const ctx = useOrderContext();
   if (!base) return <NotFound />;
-  const s = base.withState ? { ...base, ...base.withState({ search, rental }) } : base;
+  const s = resolveEntry(base, ctx);
 
   return (
     <div className="container page">
@@ -24,48 +23,48 @@ export default function Success() {
           <CircleCheck size={30} aria-hidden="true" />
         </span>
         <h1 id="status-title" className="page-title">
-          {s.title}
+          {t(s.title)}
         </h1>
-        <p className="status-card__lead">{s.lead}</p>
+        <p className="status-card__lead">{t(s.lead)}</p>
 
         <KeyValues rows={s.rows} />
 
-        {s.steps && (
+        {t(s.steps && (
           <div style={{ marginTop: 24, textAlign: 'left' }}>
             <h2 className="card-title" style={{ fontSize: 16, marginBottom: 12 }}>
-              What happens next
+              {t("What happens next")}
             </h2>
             <ol className="numbered">
               {s.steps.map((step, i) => (
                 <li key={step}>
-                  <span className="numbered__n">{i + 1}</span>
-                  {step}
+                  <span className="numbered__n">{t(i + 1)}</span>
+                  {t(step)}
                 </li>
               ))}
             </ol>
           </div>
-        )}
+        ))}
 
-        {s.note && (
+        {t(s.note && (
           <div style={{ marginTop: 16, textAlign: 'left' }}>
-            <Note icon={s.noteIcon === 'calendar' ? CalendarDays : Info}>{s.note}</Note>
+            <Note icon={s.noteIcon === 'calendar' ? CalendarDays : Info}>{t(s.note)}</Note>
           </div>
-        )}
+        ))}
 
         <div className="row row--wrap" style={{ justifyContent: 'center', marginTop: 24 }}>
           {s.actions.map((a, i) => (
             <Button key={a.to} to={a.to} variant={a.variant ?? (i === 0 ? 'primary' : 'secondary')}>
-              {a.label}
+              {t(a.label)}
             </Button>
           ))}
         </div>
-        {s.extra && (
+        {t(s.extra && (
           <p style={{ marginTop: 18 }}>
             <Link to={s.extra.to} className="text-link">
-              {s.extra.label}
+              {t(s.extra.label)}
             </Link>
           </p>
-        )}
+        ))}
       </section>
     </div>
   );

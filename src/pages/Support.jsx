@@ -4,7 +4,8 @@ import { ChevronRight, Clock, Mail, MapPin, Phone, Search } from 'lucide-react';
 import Button from '../components/Button.jsx';
 import Field from '../components/Field.jsx';
 import { Card } from '../components/ui.jsx';
-import { member } from '../data/account.js';
+import { useMember } from '../data/account.js';
+import { useT } from '../lib/i18n.js';
 
 const FAQ = [
   [
@@ -41,6 +42,8 @@ const FAQ = [
 
 /* Figma: 10.5 Support and Contact. FAQ search filters the questions. */
 export default function Support() {
+  const t = useT();
+  const member = useMember();
   const [query, setQuery] = useState('');
   const [sent, setSent] = useState(false);
   const { hash } = useLocation();
@@ -54,19 +57,19 @@ export default function Support() {
     <>
       <section className="help-hero">
         <div className="container">
-          <h1 className="page-title">How can we help?</h1>
+          <h1 className="page-title">{t("How can we help?")}</h1>
           <p className="muted" style={{ marginTop: 10 }}>
-            Answers in English and Spanish. Se habla español.
+            {t("Answers in English and Spanish. Se habla español.")}
           </p>
           <div className="help-search" role="search">
             <Search size={18} aria-hidden="true" />
             <label htmlFor="faq-search" className="sr-only">
-              Search questions
+              {t("Search questions")}
             </label>
             <input
               id="faq-search"
               type="search"
-              placeholder="Search questions, like “cancel a booking”"
+              placeholder={t("Search questions, like “cancel a booking”")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -78,19 +81,19 @@ export default function Support() {
         <div className="layout-aside layout-aside--wide" style={{ gridTemplateColumns: 'minmax(0, 1fr) 360px' }}>
           <section aria-labelledby="faq-title">
             <h2 id="faq-title" className="section-title" style={{ marginBottom: 16 }}>
-              Frequently asked questions
+              {t("Frequently asked questions")}
             </h2>
             <div className="stack" style={{ '--stack': '12px' }}>
               {shown.map(([question, answer, id], i) => (
                 <details key={question} id={id} className="card faq" open={(i === 0 && !q) || (id && hash === `#${id}`)}>
                   <summary>
-                    {question}
+                    {t(question)}
                     <ChevronRight size={18} aria-hidden="true" />
                   </summary>
-                  <p>{answer}</p>
+                  <p>{t(answer)}</p>
                 </details>
               ))}
-              {!shown.length && <p className="muted">No questions match “{query}”. Send us a message instead.</p>}
+              {t(!shown.length && <p className="muted">{t("No questions match “")}{t(query)}{t("”. Send us a message instead.")}</p>)}
             </div>
           </section>
 
@@ -105,32 +108,32 @@ export default function Support() {
               }}
             >
               <h2 className="display" style={{ fontSize: 24 }}>
-                Send us a message
+                {t("Send us a message")}
               </h2>
-              <Field label="Name" value={member.name} autoComplete="name" />
-              <Field label="Email" value={member.email} inputType="email" autoComplete="email" />
+              <Field label="Name" value={member.name} autoComplete="name" required />
+              <Field label="Email" value={member.email} inputType="email" autoComplete="email" required />
               <Field type="select" label="Topic" value="Bookings and payments" options={['Bookings and payments', 'Classes', 'Home care and rides', 'Donations', 'Volunteering', 'Something else']} />
-              <Field type="textarea" label="Message" value="How do I add a caregiver to my mom’s ride?" />
+              <Field type="textarea" label="Message" value="How do I add a caregiver to my mom’s ride?" required minLength={10} />
               <Button type="submit" block disabled={sent}>
-                {sent ? 'Message sent' : 'Send message'}
+                {t(sent ? 'Message sent' : 'Send message')}
               </Button>
               <p className="muted small" role="status">
-                {sent ? 'Thanks! We’ll reply within one business day.' : 'Staff reply within one business day.'}
+                {t(sent ? 'Thanks! We’ll reply within one business day.' : 'Staff reply within one business day.')}
               </p>
             </form>
             <Card title="Visit or call">
               <ul className="plain meta-list" style={{ color: 'var(--color-ink)' }}>
                 <li>
-                  <MapPin size={15} aria-hidden="true" /> 200 Main St, Ames, IA 50010
+                  <MapPin size={15} aria-hidden="true" /> {t("200 Main St, Ames, IA 50010")}
                 </li>
                 <li>
                   <Phone size={15} aria-hidden="true" /> <a href="tel:+15155550100">(515) 555-0100</a>
                 </li>
                 <li>
-                  <Clock size={15} aria-hidden="true" /> Mon to Fri, 8 AM to 6 PM
+                  <Clock size={15} aria-hidden="true" /> {t("Mon to Fri, 8 AM to 6 PM")}
                 </li>
                 <li>
-                  <Mail size={15} aria-hidden="true" /> <a href="mailto:hello@bestcommunity.org">hello@bestcommunity.org</a>
+                  <Mail size={15} aria-hidden="true" /> <a href="mailto:hello@bestcommunity.org">{t("hello@bestcommunity.org")}</a>
                 </li>
               </ul>
             </Card>

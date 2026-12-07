@@ -10,6 +10,26 @@ export const member = {
   address: '1820 Lincoln Way, Ames, IA 50014',
 };
 
+/** "Maria Lopez" -> "ML" */
+export const initialsOf = (name = '') =>
+  name.split(/s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+
+/** Who is signed in, kept in the browser. Starts signed in as the sample member, like the prototype. */
+export const session = createStore('bcs.session', { signedIn: true, ...member }, 'local');
+
+/** The signed in member's details (the sample member's when signed out, so forms still prefill). */
+export function useMember() {
+  const [s] = session.use();
+  return { ...s, initials: initialsOf(s.name) };
+}
+
+export function signIn(details = {}) {
+  session.set({ ...details, signedIn: true });
+}
+export function signOut() {
+  session.set({ signedIn: false });
+}
+
 export const upcomingBookings = [
   { kind: 'Ride', icon: 'car', title: 'Round trip to Mary Greeley Medical Center', meta: 'Thu, Nov 5 · 9:15 AM pick up · Driver Daniel O.', status: ['Driver assigned', 'green'], actions: ['details'] },
   { kind: 'Home care', icon: 'home', title: 'Companion visits for Rosa Lopez', meta: 'Mon, Wed, Fri · 9:00 AM · Caregiver Lucia H.', status: ['Caregiver matched', 'green'], actions: ['details'] },
@@ -155,3 +175,18 @@ export const admin = {
     { time: '4:00 PM', trip: 'Group ride · 4 riders to Senior Center', needs: 'Wheelchair van', access: true, driver: 'Daniel O. · Van 2', status: ['Confirmed', 'green'] },
   ],
 };
+
+/** Staff side state (admin dashboard and coordination), kept in the browser. */
+export const staffState = createStore(
+  'bcs.staff',
+  {
+    reviewed: [],
+    inventory: admin.inventory,
+    staff: admin.staff,
+    announcement: 'Fall Fundraiser Dinner is Saturday, Nov 21 at 6 PM.',
+    published: null,
+    assignedCaregiver: null,
+    rides: admin.rides,
+  },
+  'local',
+);

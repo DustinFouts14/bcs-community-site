@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App from '../App.jsx';
+import { language } from '../lib/i18n.js';
 
 function renderApp(path = '/') {
   return render(
@@ -12,6 +13,12 @@ function renderApp(path = '/') {
 }
 
 describe('app navigation', () => {
+  // Visiting /es saves Spanish as the chosen language, so each test starts in English.
+  beforeEach(() => {
+    localStorage.clear();
+    language.set({ lang: 'en' });
+  });
+
   it('renders the English home page and navigates to the classes catalog from search', () => {
     renderApp();
 
@@ -37,6 +44,13 @@ describe('app navigation', () => {
       }),
     ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'es');
+  });
+
+  it('keeps the chosen language on other pages', () => {
+    language.set({ lang: 'es' });
+    renderApp('/not-a-real-page');
+
+    expect(screen.getByRole('heading', { name: 'No encontramos esa página' })).toBeInTheDocument();
   });
 
   it('shows a not-found page for unknown routes and returns home', () => {

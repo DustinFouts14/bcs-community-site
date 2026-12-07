@@ -4,25 +4,37 @@
 
 import { CLEANING_FEE, eventWhen, rooms } from './rooms.js';
 import { classes } from './classes.js';
-import { RENTAL, RENTAL_PER_DAY, rentalDays, rentalRange } from './services.js';
+import { RENTAL, rentalLines, rentalRange, rentalSummary, rentalTotal } from './services.js';
 import { addDays, formatDate } from '../lib/dates.js';
+import { activity, giving, lastGift, volunteering, yearTotal } from './activity.js';
+import { useMember } from './account.js';
+import { eventSearch } from './rooms.js';
+import { rentalDates } from './services.js';
 import { money } from '../lib/format.js';
 
-/* Entries whose dates come from what the visitor picked have withState({ search, rental }),
- * which returns the fields to override. search = event search, rental = rental dates. */
-const rentalLines = (rental) => {
-  const days = rentalDays(rental);
-  return [
-    [`15 tables, 120 chairs, 15 tablecloths (${days} ${days === 1 ? 'day' : 'days'})`, money(RENTAL_PER_DAY * days)],
-    ['Delivery and setup', money(RENTAL.deliveryFee)],
-    ['Refundable deposit', money(RENTAL.deposit)],
-  ];
-};
-const rentalTotal = (rental) => RENTAL_PER_DAY * rentalDays(rental) + RENTAL.deliveryFee + RENTAL.deposit;
-const rentalWhen = (rental) => `${rentalRange(rental)} · Delivered to 1820 Lincoln Way`;
+/* Entries whose details come from what the visitor picked have withState(ctx), which returns the
+ * fields to override. ctx = { search, rental, member, confirmation, giving, volunteering }.
+ * lead may be a function of ctx. Checkouts have booking(ctx): the entry added to My Bookings on payment. */
+const rentalWhen = (rental) =>
+  `${rentalRange(rental)} · ${rental.delivery === 'deliver' ? `Delivered to ${RENTAL.address.split(',')[0]}` : 'Pick up at the center'}`;
 
 const CARD = 'Visa ending 4242';
-const EMAIL = 'maria.lopez@email.com';
+const sentTo = ({ confirmation, member }) => `Confirmation ${confirmation} was sent to ${member.email} and by text message.`;
+
+/** The My Bookings entry for a class registration (free classes skip checkout). */
+export const classBooking = (c) => ({
+  key: `class-${c.slug}`,
+  kind: 'Class',
+  icon: 'book',
+  title: c.title,
+  meta: c.when,
+  status: ['Enrolled', 'green'],
+  actions: ['details', 'cancel'],
+  slug: c.slug,
+  paid: c.price,
+  change: '/classes',
+  details: `${c.room}. Taught by ${c.instructor}.`,
+});
 
 /* ---------------- Checkouts ---------------- */
 
@@ -33,6 +45,19 @@ const roomCheckouts = rooms.map((room) => {
     title: room.name,
     when: '',
     withState: ({ search }) => ({ when: eventWhen(search) }),
+    booking: ({ search }) => ({
+      key: `room-${room.id}-${search.date}`,
+      kind: 'Event space',
+      icon: 'building',
+      title: room.name,
+      meta: `${eventWhen(search)} · Paid ${money(total)}`,
+      status: ['Confirmed', 'green'],
+      actions: ['modify', 'cancel'],
+      paid: total,
+      date: search.date,
+      change: `/events/${room.id}`,
+      details: `${search.eventType} for ${search.guests} guests. Doors open 30 minutes before.`,
+    }),
     lines: [
       ['Room fee', money(room.price)],
       ['Cleaning fee', money(CLEANING_FEE)],
@@ -51,6 +76,7 @@ const classCheckouts = classes
     lines: [['Class fee', money(c.price)]],
     total: c.price,
     success: `class-${c.slug}`,
+    booking: () => classBooking(c),
   }));
 
 export const checkouts = [
@@ -58,8 +84,20 @@ export const checkouts = [
   {
     id: 'equipment-rental',
     title: 'Equipment rental',
-    withState: ({ rental }) => ({ when: rentalWhen(rental), lines: rentalLines(rental), total: rentalTotal(rental) }),
+    withState: ({ rental }) => ({ when: rentalWhen(rental), lines: rentalLines(rental, money), total: rentalTotal(rental) }),
     success: 'equipment-rental',
+    booking: ({ rental }) => ({
+      key: `equipment-${rental.pickUp}`,
+      kind: 'Equipment',
+      icon: 'box',
+      title: rentalSummary(rental),
+      meta: `${rentalRange(rental)} · ${rental.delivery === 'deliver' ? 'Delivery' : 'Pick up'}`,
+      status: ['Confirmed', 'green'],
+      actions: ['modify', 'cancel'],
+      paid: rentalTotal(rental),
+      date: rental.pickUp,
+      change: '/equipment',
+    }),
   },
   {
     id: 'event-package',
@@ -72,6 +110,18 @@ export const checkouts = [
     ],
     total: 2781,
     success: 'event-package',
+    booking: ({ search }) => ({
+      key: `package-${search.date}`,
+      kind: 'Event package',
+      icon: 'building',
+      title: 'Main Hall, equipment and Fiesta Buffet',
+      meta: `${eventWhen(search)} · ${search.guests} guests · Paid ${money(2781)}`,
+      status: ['Confirmed', 'green'],
+      actions: ['modify', 'cancel'],
+      paid: 2781,
+      date: search.date,
+      change: '/bundles/event-package',
+    }),
   },
   ...classCheckouts,
 ];
@@ -87,7 +137,7 @@ const addOns = { label: 'Add equipment or catering', to: '/bundles/event-package
 const roomSuccesses = rooms.map((room) => ({
   id: `room-${room.id}`,
   title: 'You’re booked!',
-  lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
+  lead: sentTo,
   rows: [
     ['Booking', room.name],
     ['When', ''],
@@ -113,7 +163,7 @@ const classSuccesses = classes
   .map((c) => ({
     id: `class-${c.slug}`,
     title: 'You’re registered!',
-    lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
+    lead: sentTo,
     rows: [
       ['Booking', c.title],
       ['When', c.when],
@@ -147,7 +197,7 @@ export const successes = [
   {
     id: 'equipment-rental',
     title: 'Your rental is confirmed!',
-    lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
+    lead: sentTo,
     rows: [
       ['Booking', 'Equipment rental'],
     ],
@@ -155,16 +205,17 @@ export const successes = [
       rows: [
         ['Booking', 'Equipment rental'],
         ['When', rentalWhen(rental)],
+        ['Items', rentalSummary(rental)],
         ['Total', `${money(rentalTotal(rental))} · ${CARD}`],
       ],
-      note: `We deliver ${formatDate(rental.pickUp, { year: false })} between 3 and 5 PM. Your $100 deposit is released when everything comes back on time.`,
+      note: `${rental.delivery === 'deliver' ? 'We deliver' : 'Pick up at the loading dock on'} ${formatDate(rental.pickUp, { year: false })}${rental.delivery === 'deliver' ? ' between 3 and 5 PM' : ''}. Your $100 deposit is released when everything comes back on time.`,
     }),
     actions: [toMyBookings, toHome],
   },
   {
     id: 'event-package',
     title: 'Your event package is booked!',
-    lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
+    lead: sentTo,
     rows: [
       ['Booking', 'Event package: Main Hall, equipment and catering'],
       ['Total', `${money(2781)} · ${CARD}`],
@@ -183,7 +234,7 @@ export const successes = [
   {
     id: 'fundraiser-tickets',
     title: 'Your request has been submitted',
-    lead: `Your tickets will be emailed to ${EMAIL}, the email on your profile, within one business day.`,
+    lead: ({ member }) => `Your tickets will be emailed to ${member.email}, the email on your profile, within one business day.`,
     rows: [
       ['Event', 'Fall Fundraiser Dinner'],
       ['Date and time', 'Sat, Nov 21, 2026 · 6:00 PM'],
@@ -200,13 +251,20 @@ export const successes = [
   {
     id: 'gift-cancelled',
     title: 'You’ve successfully cancelled your monthly gift',
-    lead: `Your $60 monthly gift will not renew. A confirmation email is on its way to ${EMAIL}.`,
-    rows: [
-      ['Gift', '$60 per month, where it’s needed most'],
-      ['Cancelled on', 'Tue, Dec 1, 2026'],
-      ['Last gift', 'Nov 28, 2026'],
-      ['Total given in 2026', '$120.00'],
-    ],
+    lead: ({ member, giving }) =>
+      `Your ${money(giving.cancelled?.amount ?? 60)} monthly gift will not renew. A confirmation email is on its way to ${member.email}.`,
+    rows: [],
+    withState: ({ giving }) => {
+      const g = giving.cancelled ?? { amount: 60, designation: 'Where it’s needed most', on: '2026-12-01' };
+      return {
+        rows: [
+          ['Gift', `${money(g.amount)} per month, ${g.designation.charAt(0).toLowerCase() + g.designation.slice(1)}`],
+          ['Cancelled on', formatDate(g.on)],
+          ['Last gift', lastGift(giving) ? formatDate(lastGift(giving).date).replace(/^\w+, /, '') : 'None yet'],
+          ['Total given in 2026', money(yearTotal(giving))],
+        ],
+      };
+    },
     note: 'Changed your mind? You can restart a monthly gift any time from the Donate page.',
     actions: [
       { label: 'Back to My Bookings', to: '/my-bookings' },
@@ -226,6 +284,14 @@ export const successes = [
       ['Availability', 'Tue and Thu evenings, Thu and Sat mornings'],
       ['Background check', 'Link sent by email'],
     ],
+    withState: ({ volunteering }) =>
+      volunteering.application
+        ? {
+            title: `Thanks, ${volunteering.applicant.name.split(' ')[0]}! Your application is in.`,
+            lead: `We sent a copy to ${volunteering.applicant.email}. A volunteer coordinator will review it within 3 business days.`,
+            rows: [...volunteering.application, ['Background check', 'Link sent by email']],
+          }
+        : {},
     steps: [
       'Complete the background check from the link in your email.',
       'A coordinator calls to welcome you and answer questions.',
@@ -239,3 +305,21 @@ export const successes = [
 ];
 
 export const getSuccess = (id) => successes.find((s) => s.id === id);
+
+/** Everything withState, lead and booking read: the visitor's choices, the member and saved activity. */
+export function useOrderContext() {
+  const [search] = eventSearch.use();
+  const [rental] = rentalDates.use();
+  const member = useMember();
+  const [a] = activity.use();
+  const [g] = giving.use();
+  const [v] = volunteering.use();
+  return { search, rental, member, confirmation: a.last, giving: g, volunteering: v };
+}
+
+/** An entry with its withState overrides applied and its lead filled in. */
+export function resolveEntry(base, ctx) {
+  const entry = base.withState ? { ...base, ...base.withState(ctx) } : { ...base };
+  if (typeof entry.lead === 'function') entry.lead = entry.lead(ctx);
+  return entry;
+}

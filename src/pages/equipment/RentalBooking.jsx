@@ -4,32 +4,29 @@ import { Info } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { BackLink, Card, Checkbox, Note, RadioCards, Stepper, SummaryLines } from '../../components/ui.jsx';
-import { RENTAL, rentalDates, rentalDays, rentalRange } from '../../data/services.js';
+import { RENTAL, rentalDates, rentalDays, rentalLines, rentalRange, rentalTotal } from '../../data/services.js';
 import { addDays, isISODate } from '../../lib/dates.js';
 import { money } from '../../lib/format.js';
+import { useT } from '../../lib/i18n.js';
 
 const TIMES = ['9:00 AM', '12:00 PM', '3:00 PM', '5:00 PM'];
 
 /* Figma: 2.2 Rental Booking */
 export default function RentalBooking() {
+  const t = useT();
   const navigate = useNavigate();
-  const [delivery, setDelivery] = useState('deliver');
-  const deliveryFee = delivery === 'deliver' ? RENTAL.deliveryFee : 0;
   const [dates, setDates] = rentalDates.use();
+  const delivery = dates.delivery;
+  const setDelivery = (v) => setDates({ delivery: v });
   const days = rentalDays(dates);
-  const itemLines = RENTAL.items.map(([name, qty, price]) => [`${name} x ${qty}`, qty * price * days]);
-  const itemsTotal = itemLines.reduce((sum, [, v]) => sum + v, 0);
-  const lines = [
-    ...itemLines.map(([label, v]) => [label, money(v)]),
-    ...(deliveryFee ? [['Delivery and setup', money(deliveryFee)]] : []),
-    ['Refundable deposit', money(RENTAL.deposit)],
-  ];
+  const lines = rentalLines(dates, money);
+  const empty = !Object.values(dates.qty ?? {}).some((n) => n > 0);
 
   return (
     <div className="container page">
-      <BackLink to="/equipment">Back to catalog</BackLink>
+      <BackLink to="/equipment">{t("Back to catalog")}</BackLink>
       <div className="page-head">
-        <h1 className="page-title">Rental details</h1>
+        <h1 className="page-title">{t("Rental details")}</h1>
         <Stepper steps={['Details', 'Payment', 'Confirmation']} current={0} />
       </div>
 
@@ -57,11 +54,11 @@ export default function RentalBooking() {
                 min={addDays(dates.pickUp, 1)}
                 onChange={(e) => isISODate(e.target.value) && setDates({ returnDate: e.target.value })}
               />
-              {days === 0 && (
+              {t(days === 0 && (
                 <p className="small strong text-coral span-all" role="alert">
-                  The return date must be after the pick up date.
+                  {t("The return date must be after the pick up date.")}
                 </p>
-              )}
+              ))}
               <Field type="select" label="Return time" value="12:00 PM" options={TIMES} />
             </div>
           </Card>
@@ -76,40 +73,45 @@ export default function RentalBooking() {
                 { value: 'deliver', title: 'Deliver and set up', desc: 'We deliver and set up anywhere in Ames', price: '$40' },
               ]}
             />
-            {delivery === 'deliver' && (
+            {t(delivery === 'deliver' && (
               <div style={{ marginTop: 16 }}>
                 <Field label="Delivery address" value={RENTAL.address} autoComplete="street-address" />
               </div>
-            )}
+            ))}
           </Card>
 
           <Card title="Deposit and returns">
             <Note icon={Info} tone="warm">
-              A $100 refundable deposit is held and released when items come back on time and undamaged. Late returns
-              are flagged and cost $10 per day.
+              {t("A $100 refundable deposit is held and released when items come back on time and undamaged. Late returns are flagged and cost $10 per day.")}
             </Note>
             <div style={{ marginTop: 16 }}>
               <Checkbox label="I agree to the rental and return policy" defaultChecked required />
             </div>
             <div className="row row--between" style={{ marginTop: 24 }}>
               <BackLink to="/equipment" />
-              <Button type="submit" disabled={days === 0}>
-                Continue to payment
+              <Button type="submit" disabled={days === 0 || empty}>
+                {t("Continue to payment")}
               </Button>
             </div>
           </Card>
         </form>
 
         <aside className="card card--shadow">
-          <p className="eyebrow">Your rental</p>
+          <p className="eyebrow">{t("Your rental")}</p>
           <h2 className="card-title" style={{ marginTop: 10 }}>
-            Equipment rental
+            {t("Equipment rental")}
           </h2>
           <p className="muted small" style={{ margin: '6px 0 16px' }}>
-            {rentalRange(dates)} · {days} {days === 1 ? 'day' : 'days'}
+            {rentalRange(dates)} · {t(days)} {t(days === 1 ? 'day' : 'days')}
           </p>
           <hr className="divider" style={{ margin: '0 0 14px' }} />
-          <SummaryLines lines={lines} total={money(itemsTotal + deliveryFee + RENTAL.deposit)} />
+          {t(empty ? (
+            <p className="small strong text-coral" role="alert">
+              {t("Nothing is in your rental yet. Go back to the catalog to add items.")}
+            </p>
+          ) : (
+            <SummaryLines lines={lines} total={money(rentalTotal(dates))} />
+          ))}
         </aside>
       </div>
     </div>

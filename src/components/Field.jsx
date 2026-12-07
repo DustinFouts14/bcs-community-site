@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { formatDate, isISODate } from '../lib/dates.js';
+import { useLang, useT } from '../lib/i18n.js';
 
 /**
  * Date type: a real date input (keyboard entry and the browser's date picker), shown in the
@@ -54,10 +55,15 @@ export default function Field({
   inputType = 'text',
   className = '',
   hideLabel = false,
-  lang = 'en',
+  lang: langProp,
+  name = label,
   ...rest
 }) {
   const id = useId();
+  const t = useT();
+  const pageLang = useLang();
+  const lang = langProp ?? pageLang;
+  if (rest.title) rest.title = t(rest.title);
   const valueProps = onChange ? { value: value ?? '', onChange } : { defaultValue: value };
 
   let control;
@@ -65,9 +71,11 @@ export default function Field({
     const opts = options.length ? options : value ? [value] : [];
     control = (
       <div className="field__control">
-        <select id={id} className="field__input field__input--icon" {...valueProps} {...rest}>
+        <select id={id} name={name} className="field__input field__input--icon" {...valueProps} {...rest}>
           {opts.map((opt) => (
-            <option key={opt}>{opt}</option>
+            <option key={opt} value={opt}>
+              {t(opt)}
+            </option>
           ))}
         </select>
         <ChevronDown className="field__icon" size={18} aria-hidden="true" />
@@ -76,15 +84,15 @@ export default function Field({
   } else if (type === 'textarea') {
     control = (
       <div className="field__control">
-        <textarea id={id} className="field__input" placeholder={placeholder} {...valueProps} {...rest} />
+        <textarea id={id} name={name} className="field__input" placeholder={t(placeholder)} {...valueProps} {...rest} />
       </div>
     );
   } else if (type === 'date') {
-    control = <DateControl id={id} value={value} onChange={onChange} placeholder={placeholder} lang={lang} {...rest} />;
+    control = <DateControl id={id} value={value} onChange={onChange} placeholder={t(placeholder)} lang={lang} name={name} {...rest} />;
   } else {
     control = (
       <div className="field__control">
-        <input id={id} type={inputType} className="field__input" placeholder={placeholder} {...valueProps} {...rest} />
+        <input id={id} name={name} type={inputType} className="field__input" placeholder={t(placeholder)} {...valueProps} {...rest} />
       </div>
     );
   }
@@ -93,11 +101,11 @@ export default function Field({
     <div className={`field ${className}`}>
       {label && (
         <label htmlFor={id} className={hideLabel ? 'sr-only' : 'field__label'}>
-          {label}
+          {t(label)}
         </label>
       )}
       {control}
-      {hint && <span className="field__hint">{hint}</span>}
+      {hint && <span className="field__hint">{t(hint)}</span>}
     </div>
   );
 }

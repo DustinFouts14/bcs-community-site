@@ -1,16 +1,18 @@
-import { useState } from 'react';
 import { Accessibility } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import { Avatar, Card } from '../../components/ui.jsx';
-import { admin } from '../../data/account.js';
+import { admin, staffState } from '../../data/account.js';
 
 const DRIVERS = ['Daniel O. · Van 2', 'Sam P. · Sedan 1', 'Ben K. · Van 1', 'Unassigned'];
 
 /* Figma: 5.2 and 6.2 Care and Ride Coordination */
 export default function Coordination() {
-  const [assigned, setAssigned] = useState(null);
-  const [rides, setRides] = useState(admin.rides);
+  const [staff, setStaff] = staffState.use();
+  const assigned = staff.assignedCaregiver;
+  const setAssigned = (name) => setStaff({ assignedCaregiver: name });
+  const rides = staff.rides;
+  const setRides = (next) => setStaff({ rides: next });
 
   const setDriver = (i, driver) =>
     setRides(

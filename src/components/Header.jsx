@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, BellOff, Globe, Heart, Menu, X } from 'lucide-react';
 import Button from './Button.jsx';
 import { useOverlay } from '../lib/overlay.js';
-import { NOTIFICATION_TYPES, notificationPrefs, unreadCount } from '../data/account.js';
+import { NOTIFICATION_TYPES, notificationPrefs, signOut, unreadCount, useMember } from '../data/account.js';
 
 const LABELS = {
   en: {
     nav: ['Events', 'Equipment', 'Catering', 'Classes', 'Home Care', 'Rides', 'Volunteer'],
     myBookings: 'My Bookings',
     signIn: 'Sign in',
+    signOut: 'Sign out',
     donate: 'Donate',
     notifications: 'Notifications',
     language: 'Language',
@@ -19,6 +20,7 @@ const LABELS = {
     nav: ['Eventos', 'Equipo', 'Banquetes', 'Clases', 'Cuidado en casa', 'Transporte', 'Voluntariado'],
     myBookings: 'Mis reservas',
     signIn: 'Iniciar sesión',
+    signOut: 'Cerrar sesión',
     donate: 'Donar',
     notifications: 'Notificaciones',
     language: 'Idioma',
@@ -34,6 +36,21 @@ export default function Header({ lang = 'en' }) {
   const { open } = useOverlay();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  const member = useMember();
+  const leave = () => {
+    signOut();
+    navigate(lang === 'es' ? '/es' : '/');
+  };
+  const account = member.signedIn ? (
+    <Button variant="secondary" size="small" onClick={leave} aria-label={`${t.signOut} (${member.name})`}>
+      {t.signOut}
+    </Button>
+  ) : (
+    <Button to="/sign-in" variant="secondary" size="small">
+      {t.signIn}
+    </Button>
+  );
   const [prefs] = notificationPrefs.use();
   const unread = unreadCount(prefs);
   // The bell shows as off when email and SMS are both off, or every notification type is muted.
@@ -78,9 +95,7 @@ export default function Header({ lang = 'en' }) {
           <Link to="/my-bookings" className="header-link">
             {t.myBookings}
           </Link>
-          <Button to="/sign-in" variant="secondary" size="small">
-            {t.signIn}
-          </Button>
+          {account}
           <Button to="/donate" variant="accent" size="small">
             {t.donate}
           </Button>
@@ -103,9 +118,7 @@ export default function Header({ lang = 'en' }) {
           <NavLink to="/my-bookings">{t.myBookings}</NavLink>
         </nav>
         <div className="row">
-          <Button to="/sign-in" variant="secondary" size="small">
-            {t.signIn}
-          </Button>
+          {account}
           <Button to="/donate" variant="accent" size="small">
             {t.donate}
           </Button>

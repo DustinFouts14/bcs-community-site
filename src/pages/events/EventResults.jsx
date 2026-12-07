@@ -7,6 +7,7 @@ import { ChipGroup } from '../../components/Chip.jsx';
 import { Calendar, Checkbox, Note, PageHead, Photo } from '../../components/ui.jsx';
 import { EVENT_TYPES, allBooked, eventSearch, roomsFor } from '../../data/rooms.js';
 import { formatDate, isISODate } from '../../lib/dates.js';
+import { useT } from '../../lib/i18n.js';
 
 const SORTS = {
   'Best match': () => 0,
@@ -19,6 +20,7 @@ const SORTS = {
  * search (data/rooms.js eventSearch), so the results, header and the next pages always show the
  * picked date. Rooms booked on that date or too small for the group drop out of the list. */
 export default function EventResults() {
+  const t = useT();
   const [search, setSearch] = eventSearch.use();
   const [guestsText, setGuestsText] = useState(`${search.guests} guests`);
   const [sort, setSort] = useState('Best match');
@@ -48,7 +50,7 @@ export default function EventResults() {
           e.preventDefault();
           applyGuests(guestsText);
         }}
-        aria-label="Search rooms"
+        aria-label={t("Search rooms")}
       >
         <Field type="select" label="Event type" value={search.eventType} onChange={(e) => setSearch({ eventType: e.target.value })} options={EVENT_TYPES} />
         <Field type="date" label="Date" value={search.date} onChange={(e) => setDate(e.target.value)} />
@@ -59,25 +61,25 @@ export default function EventResults() {
           onBlur={(e) => applyGuests(e.target.value)}
           inputMode="numeric"
         />
-        <Button type="submit">Update search</Button>
+        <Button type="submit">{t("Update search")}</Button>
       </form>
 
       <div className="layout-aside layout-aside--left" style={{ marginTop: 28, gridTemplateColumns: '308px minmax(0, 1fr)' }}>
-        <aside className="stack" aria-label="Filters">
+        <aside className="stack" aria-label={t("Filters")}>
           <div className="card">
             <Calendar value={search.date} onChange={setDate} isBooked={(iso) => allBooked(iso, search.guests)} />
           </div>
           <div className="card stack" style={{ '--stack': '18px' }}>
             <div>
               <h2 className="field__label" style={{ fontSize: 14, marginBottom: 12 }}>
-                Event type
+                {t("Event type")}
               </h2>
               <ChipGroup label="Event type" options={EVENT_TYPES} value={search.eventType} onChange={(v) => setSearch({ eventType: v })} />
             </div>
             <hr className="divider" style={{ margin: 0 }} />
             <fieldset className="checks" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="field__label" style={{ fontSize: 14, marginBottom: 12 }}>
-                Amenities
+                {t("Amenities")}
               </legend>
               <Checkbox label="Kitchen access" defaultChecked />
               <Checkbox label="Stage" />
@@ -87,7 +89,7 @@ export default function EventResults() {
             <hr className="divider" style={{ margin: 0 }} />
             <fieldset className="checks" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="field__label" style={{ fontSize: 14, marginBottom: 12 }}>
-                Accessibility
+                {t("Accessibility")}
               </legend>
               <Checkbox label="Wheelchair accessible" defaultChecked />
               <Checkbox label="Accessible restrooms" defaultChecked />
@@ -99,10 +101,10 @@ export default function EventResults() {
           <div className="row row--between" style={{ alignItems: 'flex-end', marginBottom: 20 }}>
             <div aria-live="polite">
               <h2 id="results-title" style={{ fontSize: 20, fontWeight: 600 }}>
-                {shown.length} {shown.length === 1 ? 'room' : 'rooms'} available
+                {t(shown.length)} {t(shown.length === 1 ? 'room' : 'rooms')} {t("available")}
               </h2>
               <p className="muted small">
-                {dateLabel} · Fits {search.guests} guests
+                {t(dateLabel)} {t("· Fits")} {t(search.guests)} {t("guests")}
               </p>
             </div>
             <div style={{ width: 214 }}>
@@ -110,14 +112,14 @@ export default function EventResults() {
             </div>
           </div>
 
-          {shown.length === 0 && (
+          {t(shown.length === 0 && (
             <div className="card" style={{ textAlign: 'center' }}>
-              <p className="strong">No rooms are free on {dateLabel} for {search.guests} guests.</p>
+              <p className="strong">{t("No rooms are free on")} {t(dateLabel)} {t("for")} {t(search.guests)} {t("guests.")}</p>
               <p className="muted small" style={{ marginTop: 6 }}>
-                Pick another date in the calendar, or lower the guest count.
+                {t("Pick another date in the calendar, or lower the guest count.")}
               </p>
             </div>
-          )}
+          ))}
 
           <ul className="plain stack">
             {shown.map((room) => (
@@ -125,25 +127,25 @@ export default function EventResults() {
                 <Photo icon={Building2} tone={room.tone} height={184} />
                 <div style={{ display: 'grid', gap: 6, alignContent: 'start', paddingTop: 6 }}>
                   <div className="row">
-                    <h3 className="room-card__name">{room.name}</h3>
-                    <Badge tone="green">Available</Badge>
+                    <h3 className="room-card__name">{t(room.name)}</h3>
+                    <Badge tone="green">{t("Available")}</Badge>
                   </div>
                   <ul className="meta-list plain">
                     <li>
-                      <Users size={15} aria-hidden="true" /> Up to {room.capacity} guests · fits your {search.guests}
+                      <Users size={15} aria-hidden="true" /> {t("Up to")} {t(room.capacity)} {t("guests · fits your")} {t(search.guests)}
                     </li>
                     <li>
-                      <MapPin size={15} aria-hidden="true" /> {room.location}
+                      <MapPin size={15} aria-hidden="true" /> {t(room.location)}
                     </li>
                   </ul>
                   <p style={{ fontSize: 14 }}>{room.features.join(' · ')}</p>
                   <div className="row row--between" style={{ marginTop: 4 }}>
                     <p className="price">
-                      ${room.price}
-                      <small> / day</small>
+                      ${t(room.price)}
+                      <small> {t("/ day")}</small>
                     </p>
                     <Button to={`/events/${room.id}`} size="small" aria-label={`View details for ${room.name}`}>
-                      View details
+                      {t("View details")}
                     </Button>
                   </div>
                 </div>
@@ -152,17 +154,16 @@ export default function EventResults() {
           </ul>
 
           <div className="stack" style={{ marginTop: 20, '--stack': '10px' }}>
-            {booked.length > 0 && (
+            {t(booked.length > 0 && (
               <Note tone="neutral">
-                {listNames(booked)} {booked.length === 1 ? 'is' : 'are'} already booked on {dateLabel}.
+                {listNames(booked)} {t(booked.length === 1 ? 'is' : 'are')} {t("already booked on")} {t(dateLabel)}.
               </Note>
-            )}
-            {tooSmall.length > 0 && (
+            ))}
+            {t(tooSmall.length > 0 && (
               <Note tone="neutral">
-                {tooSmall.map((r) => `${r.name} (${r.capacity} guests)`).join(', ')} {tooSmall.length === 1 ? 'is' : 'are'} hidden
-                because {tooSmall.length === 1 ? 'it is' : 'they are'} too small for your group.
+                {tooSmall.map((r) => `${r.name} (${r.capacity} ${t('guests')})`).join(', ')} {t(tooSmall.length === 1 ? 'is' : 'are')} {t("hidden because")} {t(tooSmall.length === 1 ? 'it is' : 'they are')} {t("too small for your group.")}
               </Note>
-            )}
+            ))}
           </div>
         </section>
       </div>

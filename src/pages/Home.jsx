@@ -24,6 +24,8 @@ import { Photo } from '../components/ui.jsx';
 import { eventSearch } from '../data/rooms.js';
 import { rentalDates } from '../data/services.js';
 import { isISODate } from '../lib/dates.js';
+import { staffState } from '../data/account.js';
+import { useLang } from '../lib/i18n.js';
 
 /* Copy for 00 Home and 00 Inicio (Español). Spanish strings come from the Figma frame. */
 const COPY = {
@@ -108,8 +110,10 @@ const BUNDLES = [
   },
 ];
 
-export default function Home({ lang = 'en' }) {
+export default function Home() {
+  const lang = useLang();
   const t = COPY[lang];
+  const [staff] = staffState.use();
   return (
     <>
       <section className="hero">
@@ -125,7 +129,7 @@ export default function Home({ lang = 'en' }) {
         <div className="container row row--between">
           <p className="row" style={{ gap: 12 }}>
             <Megaphone size={18} aria-hidden="true" />
-            {t.banner}
+            {lang === 'en' && staff.published ? staff.published : t.banner}
           </p>
           <Link to="/success/fundraiser-tickets" className="text-link">
             {t.getTickets}

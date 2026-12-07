@@ -1,4 +1,4 @@
-﻿// Sample data for Equipment (2.1, 2.2), Catering (3.1, 3.2) and the Event Package Builder (9.1).
+// Sample data for Equipment (2.1, 2.2), Catering (3.1, 3.2) and the Event Package Builder (9.1).
 
 import { createStore } from '../lib/store.js';
 import { daysBetween, formatDate } from '../lib/dates.js';
@@ -7,26 +7,14 @@ export const RENTAL = {
   deliveryFee: 40,
   deposit: 100,
   address: '1820 Lincoln Way, Ames, IA 50014',
-  // The sample order from the prototype: 15 tables, 120 chairs, 15 tablecloths.
-  items: [
-    ['Round tables', 15, 8],
-    ['Folding chairs', 120, 1.5],
-    ['Tablecloths', 15, 4],
-  ],
 };
-
-/** Rental pick up and return dates, shared by the catalog, booking, checkout and confirmation. */
-export const rentalDates = createStore('bcs.rentalDates', { pickUp: '2026-11-20', returnDate: '2026-11-22' });
-
-/** Number of rental days; 0 when the return date is not after the pick up date. */
-export const rentalDays = ({ pickUp, returnDate }) => Math.max(0, daysBetween(pickUp, returnDate));
 
 /** "Fri, Nov 20 to Sun, Nov 22" */
 export const rentalRange = ({ pickUp, returnDate }) =>
   `${formatDate(pickUp, { year: false })} to ${formatDate(returnDate, { year: false })}`;
 
-/** Price per day of the sample order ($360). */
-export const RENTAL_PER_DAY = RENTAL.items.reduce((sum, [, qty, price]) => sum + qty * price, 0);
+/** Number of rental days; 0 when the return date is not after the pick up date. */
+export const rentalDays = ({ pickUp, returnDate }) => Math.max(0, daysBetween(pickUp, returnDate));
 
 export const EQUIPMENT_CATEGORIES = ['All', 'Tables and chairs', 'Linens', 'Sound and AV', 'Tents and canopies', 'Kitchen'];
 
@@ -96,3 +84,37 @@ export const FEE_SCHEDULE = [
   ['Rides', 'Free for ages 65+'],
   ['Event space', 'From $300 / day'],
 ];
+
+/** The rental in progress: dates, quantities (item id -> count) and pickup or delivery. Shared by the
+ * catalog, booking, checkout, confirmation and My Bookings. Starts as the prototype's sample order. */
+export const rentalDates = createStore('bcs.rental', {
+  pickUp: '2026-11-20',
+  returnDate: '2026-11-22',
+  qty: Object.fromEntries(equipment.map((e) => [e.id, e.qty])),
+  delivery: 'deliver',
+});
+
+/** Items with a quantity, as { ...item, count }. */
+export const rentalItems = (rental) => equipment.filter((e) => rental.qty?.[e.id] > 0).map((e) => ({ ...e, count: rental.qty[e.id] }));
+export const rentalPerDay = (rental) => rentalItems(rental).reduce((sum, e) => sum + e.price * e.count, 0);
+/** "15 tables, 120 chairs, 15 tablecloths" */
+export const rentalSummary = (rental) => rentalItems(rental).map((e) => `${e.count} ${e.short}`).join(', ');
+export const rentalDeliveryFee = (rental) => (rental.delivery === 'deliver' ? RENTAL.deliveryFee : 0);
+export const rentalTotal = (rental) => rentalPerDay(rental) * rentalDays(rental) + rentalDeliveryFee(rental) + RENTAL.deposit;
+/** Summary lines for the booking page and checkout. */
+export const rentalLines = (rental, money) => {
+  const days = rentalDays(rental);
+  return [
+    ...rentalItems(rental).map((e) => [`${e.name} x ${e.count}`, money(e.price * e.count * days)]),
+    ...(rental.delivery === 'deliver' ? [['Delivery and setup', money(RENTAL.deliveryFee)]] : []),
+    ['Refundable deposit', money(RENTAL.deposit)],
+  ];
+};
+
+/** The catering quote in progress, shared by the quote form and My Bookings. */
+export const cateringQuote = createStore('bcs.cateringQuote', { menu: 'Fiesta Buffet', guests: 120, style: 'buffet', time: '6:00 PM' });
+export const CATERING_FEES = { servers: 150, tableware: 60 };
+export function quoteTotal(q) {
+  const menu = menus.find((m) => m.name === q.menu) ?? menus[0];
+  return menu.price * q.guests + (q.style === 'buffet' ? CATERING_FEES.servers : 0) + CATERING_FEES.tableware;
+}

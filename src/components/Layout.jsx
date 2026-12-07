@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+// useLocation is used by ScrollManager below.
 import Header from './Header.jsx';
 import Footer from './Footer.jsx';
 import Overlays from './Overlays.jsx';
+import { useLang } from '../lib/i18n.js';
 
 /** Scroll to the top on a new page, or to #hash targets such as /support#contact. */
 export function ScrollManager() {
@@ -22,8 +24,7 @@ export function ScrollManager() {
 
 /** Public site: header, page, footer, plus any open overlay. */
 export default function Layout() {
-  const { pathname } = useLocation();
-  const lang = pathname === '/es' ? 'es' : 'en';
+  const lang = useLang();
 
   useEffect(() => {
     document.documentElement.lang = lang;

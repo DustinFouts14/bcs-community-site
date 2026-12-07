@@ -45,8 +45,9 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Home lang="en" />} /> {/* 00 Home */}
-        <Route path="/es" element={<Home lang="es" />} /> {/* 00 Inicio (Español) */}
+        {/* / shows the saved language (English to start); /es always shows Spanish. */}
+        <Route path="/" element={<Home />} /> {/* 00 Home */}
+        <Route path="/es" element={<Home />} /> {/* 00 Inicio (Español) */}
 
         <Route path="/events" element={<EventResults />} /> {/* 1.1 Event Space Results */}
         <Route path="/events/:roomId" element={<RoomDetails />} /> {/* 1.1.3 Room Details */}

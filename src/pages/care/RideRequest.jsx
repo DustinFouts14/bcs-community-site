@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { isISODate } from '../../lib/dates.js';
+import { formatDate, isISODate } from '../../lib/dates.js';
+import { formValues } from '../../lib/format.js';
+import { addBooking } from '../../data/activity.js';
 import { Car, MapPin } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { Card, Checkbox, Note, PageHead, Photo, RadioCards, SummaryLines } from '../../components/ui.jsx';
+import { useT } from '../../lib/i18n.js';
 
 const TRIP_LABELS = { oneway: 'One way', round: 'Round trip', recurring: 'Recurring' };
 
 /* Figma: 6.1 Ride Request */
 export default function RideRequest() {
+  const t = useT();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [trip, setTrip] = useState('round');
@@ -28,7 +32,25 @@ export default function RideRequest() {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            navigate('/my-bookings');
+            const v = formValues(e.currentTarget);
+            const to = v['Drop off address'].split(',')[0];
+            const when = `${formatDate(v.Date, { year: false })} · ${v['Pick up time']} pick up`;
+            addBooking(
+              {
+                key: `ride-${v.Date}`,
+                kind: 'Ride',
+                icon: 'car',
+                title: `${trip === 'round' ? 'Round trip' : 'One way'} to ${to}`,
+                meta: trip === 'round' ? `${when} · return ${v['Return pick up']}` : when,
+                status: ['Requested', 'gold'],
+                actions: ['details', 'cancel'],
+                date: v.Date,
+                change: '/rides',
+                details: `${v['Who is riding?']}. ${v['Wheelchair accessible vehicle'] ? 'Wheelchair van. ' : ''}A coordinator assigns a driver and texts you within 1 business day.`,
+              },
+              { request: `Ride to ${to}` },
+            );
+            navigate('/my-bookings', { state: { added: `Ride to ${to} requested. We’ll text you when a driver is assigned.` } });
           }}
         >
           <Card title="Trip type">
@@ -43,15 +65,15 @@ export default function RideRequest() {
               ]}
             />
             <div className="form-grid form-grid--3" style={{ marginTop: 16 }}>
-              <Field className="span-all" label="Pick up address" value="412 Oak St, Ames, IA 50010" />
-              <Field className="span-all" label="Drop off address" value="Mary Greeley Medical Center, 1111 Duff Ave" />
-              <Field type="date" label="Date" value={isISODate(params.get('date')) ? params.get('date') : '2026-11-05'} />
+              <Field className="span-all" label="Pick up address" value="412 Oak St, Ames, IA 50010" required minLength={5} />
+              <Field className="span-all" label="Drop off address" value="Mary Greeley Medical Center, 1111 Duff Ave" required minLength={5} />
+              <Field type="date" label="Date" value={isISODate(params.get('date')) ? params.get('date') : '2026-11-05'} required min="2026-10-30" />
               <Field type="select" label="Pick up time" value="9:15 AM" options={['8:30 AM', '9:15 AM', '10:00 AM', '1:00 PM']} />
-              {trip !== 'oneway' ? (
+              {t(trip !== 'oneway' ? (
                 <Field type="select" label="Return pick up" value="11:30 AM" options={['11:00 AM', '11:30 AM', '12:00 PM', '3:00 PM']} />
               ) : (
                 <div />
-              )}
+              ))}
               <Field className="span-all" type="select" label="Who is riding?" value="1 rider and 1 companion" options={['1 rider', '1 rider and 1 companion', '2 riders']} />
             </div>
           </Card>
@@ -73,7 +95,7 @@ export default function RideRequest() {
           <Photo icon={MapPin} label="Route preview" height={176} />
           <div className="card card--shadow">
             <p className="eyebrow" style={{ marginBottom: 12 }}>
-              Trip summary
+              {t("Trip summary")}
             </p>
             <SummaryLines
               lines={[
@@ -88,11 +110,11 @@ export default function RideRequest() {
               totalLabel="Fare"
             />
             <Button type="submit" form="ride-form" block style={{ marginTop: 18 }}>
-              Request ride
+              {t("Request ride")}
             </Button>
           </div>
           <Note icon={Car}>
-            You’ll get a text with your driver and vehicle the day before, and again when they are on the way.
+            {t("You’ll get a text with your driver and vehicle the day before, and again when they are on the way.")}
           </Note>
         </aside>
       </div>

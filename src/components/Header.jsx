@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Bell, Globe, Heart, Menu, X } from 'lucide-react';
+import { Bell, BellOff, Globe, Heart, Menu, X } from 'lucide-react';
 import Button from './Button.jsx';
 import { useOverlay } from '../lib/overlay.js';
+import { NOTIFICATION_TYPES, notificationPrefs, unreadCount } from '../data/account.js';
 
 const LABELS = {
   en: {
@@ -33,6 +34,10 @@ export default function Header({ lang = 'en' }) {
   const { open } = useOverlay();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [prefs] = notificationPrefs.use();
+  const unread = unreadCount(prefs);
+  // The bell shows as off when email and SMS are both off, or every notification type is muted.
+  const allOff = (!prefs.email && !prefs.sms) || prefs.muted.length === NOTIFICATION_TYPES.length;
 
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
@@ -65,10 +70,10 @@ export default function Header({ lang = 'en' }) {
             type="button"
             className="icon-btn"
             onClick={() => open('notifications')}
-            aria-label={`${t.notifications}, 2 unread`}
+            aria-label={`${t.notifications}, ${unread} ${lang === 'es' ? 'sin leer' : 'unread'}`}
           >
-            <Bell size={20} aria-hidden="true" />
-            <span className="icon-btn__dot" />
+            {allOff ? <BellOff size={20} aria-hidden="true" /> : <Bell size={20} aria-hidden="true" />}
+            {unread > 0 && <span className="icon-btn__dot" />}
           </button>
           <Link to="/my-bookings" className="header-link">
             {t.myBookings}

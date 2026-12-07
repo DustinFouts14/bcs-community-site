@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { isISODate } from '../../lib/dates.js';
 import { Car, MapPin } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
@@ -9,6 +10,7 @@ const TRIP_LABELS = { oneway: 'One way', round: 'Round trip', recurring: 'Recurr
 
 /* Figma: 6.1 Ride Request */
 export default function RideRequest() {
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const [trip, setTrip] = useState('round');
 
@@ -43,7 +45,7 @@ export default function RideRequest() {
             <div className="form-grid form-grid--3" style={{ marginTop: 16 }}>
               <Field className="span-all" label="Pick up address" value="412 Oak St, Ames, IA 50010" />
               <Field className="span-all" label="Drop off address" value="Mary Greeley Medical Center, 1111 Duff Ave" />
-              <Field type="date" label="Date" value="Thu, Nov 5, 2026" />
+              <Field type="date" label="Date" value={isISODate(params.get('date')) ? params.get('date') : '2026-11-05'} />
               <Field type="select" label="Pick up time" value="9:15 AM" options={['8:30 AM', '9:15 AM', '10:00 AM', '1:00 PM']} />
               {trip !== 'oneway' ? (
                 <Field type="select" label="Return pick up" value="11:30 AM" options={['11:00 AM', '11:30 AM', '12:00 PM', '3:00 PM']} />

@@ -1,4 +1,5 @@
 // Sample signed-in member (Maria Lopez), volunteer (Daniel Ortiz) and staff data.
+import { createStore } from '../lib/store.js';
 
 export const member = {
   name: 'Maria Lopez',
@@ -29,12 +30,51 @@ export const requests = [
   ['Oct 26', 'Home care for Rosa Lopez', 'Caregiver matched'],
 ];
 
-export const notifications = [
-  { icon: 'building', title: 'Your Main Hall booking is confirmed', meta: 'Sat, Nov 21 · 4:00 PM', via: 'Email and SMS', unread: true },
-  { icon: 'car', title: 'Driver assigned for Thu, Nov 5', meta: 'Daniel O. · wheelchair van · 9:15 AM', via: 'SMS', unread: true },
-  { icon: 'book', title: 'Watercolor Landscapes starts Saturday', meta: '10:00 AM · Art Room 2', via: 'Email' },
-  { icon: 'utensils', title: 'Your catering quote is being reviewed', meta: 'Staff reply within 1 business day', via: 'Email' },
+/** Kinds of notification a member can turn off one by one. */
+export const NOTIFICATION_TYPES = [
+  { id: 'bookings', label: 'Booking updates', hint: 'Event space and equipment confirmations and changes.' },
+  { id: 'rides', label: 'Ride updates', hint: 'Driver assigned and on the way.' },
+  { id: 'classes', label: 'Class reminders', hint: 'Start dates and the day before each session.' },
+  { id: 'catering', label: 'Catering updates', hint: 'Quote reviews and approvals.' },
 ];
+
+export const notifications = [
+  { id: 'n1', type: 'bookings', icon: 'building', title: 'Your Main Hall booking is confirmed', meta: 'Sat, Nov 21 · 4:00 PM', channels: ['email', 'sms'], unread: true },
+  { id: 'n2', type: 'rides', icon: 'car', title: 'Driver assigned for Thu, Nov 5', meta: 'Daniel O. · wheelchair van · 9:15 AM', channels: ['sms'], unread: true },
+  { id: 'n3', type: 'classes', icon: 'book', title: 'Watercolor Landscapes starts Saturday', meta: '10:00 AM · Art Room 2', channels: ['email'] },
+  { id: 'n4', type: 'catering', icon: 'utensils', title: 'Your catering quote is being reviewed', meta: 'Staff reply within 1 business day', channels: ['email'] },
+];
+
+/** Notification settings, kept in the browser. muted = turned off types, read = ids marked read. */
+export const notificationPrefs = createStore('bcs.notificationPrefs', { email: true, sms: true, muted: [], read: [] }, 'local');
+
+/** Notifications still turned on, with how each one reaches the member under the current settings. */
+export function visibleNotifications(prefs) {
+  return notifications
+    .filter((n) => !prefs.muted.includes(n.type))
+    .map((n) => ({
+      ...n,
+      unread: n.unread && !prefs.read.includes(n.id),
+      delivered: n.channels.filter((c) => prefs[c]),
+    }));
+}
+
+export const unreadCount = (prefs) => visibleNotifications(prefs).filter((n) => n.unread).length;
+
+/** "Sent by Email and SMS", "Sent by Email", or "Only shown here, SMS is off". */
+export function deliveryLabel(n) {
+  const names = { email: 'Email', sms: 'SMS' };
+  if (n.delivered.length) return `Sent by ${n.delivered.map((c) => names[c]).join(' and ')}`;
+  return `Only shown here, ${n.channels.map((c) => names[c]).join(' and ')} ${n.channels.length > 1 ? 'are' : 'is'} off`;
+}
+
+/** One line for My Bookings: "Email and SMS reminders on", "Email reminders on, SMS off", ... */
+export function reminderSummary(prefs) {
+  if (prefs.email && prefs.sms) return 'Email and SMS reminders on';
+  if (prefs.email) return 'Email reminders on, SMS off';
+  if (prefs.sms) return 'SMS reminders on, email off';
+  return 'Email and SMS reminders off';
+}
 
 export const volunteer = {
   name: 'Daniel',

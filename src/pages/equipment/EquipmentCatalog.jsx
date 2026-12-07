@@ -5,14 +5,23 @@ import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { ChipGroup } from '../../components/Chip.jsx';
 import { PageHead, Photo, Quantity } from '../../components/ui.jsx';
-import { EQUIPMENT_CATEGORIES, RENTAL, equipment } from '../../data/services.js';
+import { EQUIPMENT_CATEGORIES, equipment, rentalDates, rentalDays, rentalRange } from '../../data/services.js';
+import { addDays, isISODate } from '../../lib/dates.js';
 import { shortMoney } from '../../lib/format.js';
 
-/* Figma: 2.1 Equipment Catalog. Quantities and the rental bar are live. */
+/* Figma: 2.1 Equipment Catalog. Quantities, dates and the rental bar are live; the dates are shared
+ * with Rental Booking, checkout and the confirmation (data/services.js rentalDates). */
 export default function EquipmentCatalog() {
   const [category, setCategory] = useState('Tables and chairs');
   const [qty, setQty] = useState(Object.fromEntries(equipment.map((e) => [e.id, e.qty])));
   const [waitlisted, setWaitlisted] = useState(new Set());
+  const [dates, setDates] = rentalDates.use();
+  const days = rentalDays(dates);
+  // Moving the pick up date keeps the same rental length.
+  const setPickUp = (iso) => {
+    if (!isISODate(iso)) return;
+    setDates({ pickUp: iso, returnDate: addDays(iso, Math.max(days, 1)) });
+  };
 
   // The prototype shows every item under "Tables and chairs"; "All" and that tab list everything.
   const shown = ['All', 'Tables and chairs'].includes(category)
@@ -32,8 +41,14 @@ export default function EquipmentCatalog() {
       />
 
       <form className="card search-bar" onSubmit={(e) => e.preventDefault()} aria-label="Rental dates">
-        <Field type="date" label="Pick up" value={RENTAL.pickUp} />
-        <Field type="date" label="Return" value={RENTAL.returnDate} />
+        <Field type="date" label="Pick up" value={dates.pickUp} onChange={(e) => setPickUp(e.target.value)} />
+        <Field
+          type="date"
+          label="Return"
+          value={dates.returnDate}
+          min={addDays(dates.pickUp, 1)}
+          onChange={(e) => isISODate(e.target.value) && setDates({ returnDate: e.target.value })}
+        />
         <Field type="select" label="Delivery" value="Pick up at the center" options={['Pick up at the center', 'Deliver and set up']} />
         <Button type="submit">Check availability</Button>
       </form>
@@ -99,11 +114,17 @@ export default function EquipmentCatalog() {
       <div className="sticky-bar" style={{ marginTop: 28 }} aria-live="polite">
         <div>
           <p className="strong">Your rental: {summary || 'nothing added yet'}</p>
-          <p className="muted small">
-            {shortMoney(perDay)} per day · {RENTAL.days} days · delivery available
-          </p>
+          {days > 0 ? (
+            <p className="muted small">
+              {shortMoney(perDay)} per day · {days} {days === 1 ? 'day' : 'days'} ({rentalRange(dates)}) · delivery available
+            </p>
+          ) : (
+            <p className="small strong text-coral" role="alert">
+              The return date must be after the pick up date.
+            </p>
+          )}
         </div>
-        <Button to="/equipment/booking" aria-disabled={!inCart.length}>
+        <Button to={days > 0 ? '/equipment/booking' : undefined} disabled={days === 0} aria-disabled={!inCart.length || days === 0}>
           Continue to booking
         </Button>
       </div>

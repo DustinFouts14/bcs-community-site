@@ -21,6 +21,9 @@ import Button from '../components/Button.jsx';
 import Badge from '../components/Badge.jsx';
 import Field from '../components/Field.jsx';
 import { Photo } from '../components/ui.jsx';
+import { eventSearch } from '../data/rooms.js';
+import { rentalDates } from '../data/services.js';
+import { isISODate } from '../lib/dates.js';
 
 /* Copy for 00 Home and 00 Inicio (Español). Spanish strings come from the Figma frame. */
 const COPY = {
@@ -237,45 +240,91 @@ export default function Home({ lang = 'en' }) {
 }
 
 /* Figma: Service Search Widget (component set 3:327), Tab = Events | Equipment | Catering | Classes | Home Care | Rides.
- * Each tab's search button opens that service. */
+ * Each tab's search button opens that service with what was picked: the Events and Equipment tabs
+ * fill the shared event search and rental dates, the others pass their choices in the URL.
+ * Fields: [type, label, value, options, name]. Spanish select options line up with the English ones. */
 const SEARCH_TABS = [
   {
     icon: Building2, to: '/events',
-    en: { tab: 'Events', cta: 'Search venues', fields: [['select', 'Event type', 'Wedding', ['Wedding', 'Meeting', 'Memorial', 'Party']], ['date', 'Date', 'Sat, Nov 21, 2026'], ['text', 'Guests', '120 guests']] },
-    es: { tab: 'Eventos', cta: 'Buscar salones', fields: [['select', 'Tipo de evento', 'Boda', ['Boda', 'Reunión', 'Servicio conmemorativo', 'Fiesta']], ['date', 'Fecha', 'sáb, 21 de nov de 2026'], ['text', 'Invitados', '120 invitados']] },
+    en: { tab: 'Events', cta: 'Search venues', fields: [['select', 'Event type', 'Wedding', ['Wedding', 'Meeting', 'Memorial', 'Party'], 'eventType'], ['date', 'Date', '2026-11-21', null, 'date'], ['text', 'Guests', '120 guests', null, 'guests']] },
+    es: { tab: 'Eventos', cta: 'Buscar salones', fields: [['select', 'Tipo de evento', 'Boda', ['Boda', 'Reunión', 'Servicio conmemorativo', 'Fiesta'], 'eventType'], ['date', 'Fecha', '2026-11-21', null, 'date'], ['text', 'Invitados', '120 invitados', null, 'guests']] },
   },
   {
     icon: Package, to: '/equipment',
-    en: { tab: 'Equipment', cta: 'Check availability', fields: [['date', 'Pick up', 'Fri, Nov 20, 2026'], ['date', 'Return', 'Sun, Nov 22, 2026'], ['select', 'Delivery', 'Pick up at the center', ['Pick up at the center', 'Deliver and set up']]] },
-    es: { tab: 'Equipo', cta: 'Ver disponibilidad', fields: [['date', 'Recoger', 'vie, 20 de nov de 2026'], ['date', 'Devolver', 'dom, 22 de nov de 2026'], ['select', 'Entrega', 'Recoger en el centro', ['Recoger en el centro', 'Entrega e instalación']]] },
+    en: { tab: 'Equipment', cta: 'Check availability', fields: [['date', 'Pick up', '2026-11-20', null, 'pickUp'], ['date', 'Return', '2026-11-22', null, 'returnDate'], ['select', 'Delivery', 'Pick up at the center', ['Pick up at the center', 'Deliver and set up'], 'delivery']] },
+    es: { tab: 'Equipo', cta: 'Ver disponibilidad', fields: [['date', 'Recoger', '2026-11-20', null, 'pickUp'], ['date', 'Devolver', '2026-11-22', null, 'returnDate'], ['select', 'Entrega', 'Recoger en el centro', ['Recoger en el centro', 'Entrega e instalación'], 'delivery']] },
   },
   {
     icon: Utensils, to: '/catering',
-    en: { tab: 'Catering', cta: 'See menus', fields: [['date', 'Event date', 'Sat, Nov 21, 2026'], ['text', 'Guests', '120 guests'], ['select', 'Dietary needs', 'Any', ['Any', 'Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Halal']]] },
-    es: { tab: 'Banquetes', cta: 'Ver menús', fields: [['date', 'Fecha del evento', 'sáb, 21 de nov de 2026'], ['text', 'Invitados', '120 invitados'], ['select', 'Dieta', 'Cualquiera', ['Cualquiera', 'Vegetariana', 'Vegana', 'Sin gluten', 'Sin lácteos', 'Halal']]] },
+    en: { tab: 'Catering', cta: 'See menus', fields: [['date', 'Event date', '2026-11-21', null, 'date'], ['text', 'Guests', '120 guests', null, 'guests'], ['select', 'Dietary needs', 'Any', ['Any', 'Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Halal'], 'diet']] },
+    es: { tab: 'Banquetes', cta: 'Ver menús', fields: [['date', 'Fecha del evento', '2026-11-21', null, 'date'], ['text', 'Invitados', '120 invitados', null, 'guests'], ['select', 'Dieta', 'Cualquiera', ['Cualquiera', 'Vegetariana', 'Vegana', 'Sin gluten', 'Sin lácteos', 'Halal'], 'diet']] },
   },
   {
     icon: BookOpen, to: '/classes',
-    en: { tab: 'Classes', cta: 'Find classes', fields: [['select', 'Class type', 'All classes', ['All classes', 'Spanish', 'Arts and crafts', 'Painting']], ['select', 'Dates', 'November and December', ['November and December']], ['select', 'Level', 'All levels', ['All levels', 'Beginner', 'Intermediate']]] },
-    es: { tab: 'Clases', cta: 'Buscar clases', fields: [['select', 'Tipo de clase', 'Todas', ['Todas', 'Español', 'Manualidades', 'Pintura']], ['select', 'Fechas', 'Noviembre y diciembre', ['Noviembre y diciembre']], ['select', 'Nivel', 'Todos los niveles', ['Todos los niveles', 'Principiante', 'Intermedio']]] },
+    en: { tab: 'Classes', cta: 'Find classes', fields: [['select', 'Class type', 'All classes', ['All classes', 'Spanish', 'Arts and crafts', 'Painting'], 'type'], ['select', 'Dates', 'November and December', ['November and December', 'November', 'December'], 'dates'], ['select', 'Level', 'All levels', ['All levels', 'Beginner', 'Intermediate'], 'level']] },
+    es: { tab: 'Clases', cta: 'Buscar clases', fields: [['select', 'Tipo de clase', 'Todas', ['Todas', 'Español', 'Manualidades', 'Pintura'], 'type'], ['select', 'Fechas', 'Noviembre y diciembre', ['Noviembre y diciembre', 'Noviembre', 'Diciembre'], 'dates'], ['select', 'Nivel', 'Todos los niveles', ['Todos los niveles', 'Principiante', 'Intermedio'], 'level']] },
   },
   {
     icon: House, to: '/home-care',
-    en: { tab: 'Home Care', cta: 'Request care', fields: [['select', 'Who needs care?', 'A family member', ['Myself', 'A family member', 'Someone I help']], ['date', 'Start date', 'Mon, Nov 2, 2026'], ['select', 'Visits', 'Recurring', ['One time', 'Recurring']]] },
-    es: { tab: 'Cuidado en casa', cta: 'Pedir cuidado', fields: [['select', '¿Quién necesita cuidado?', 'Un familiar', ['Yo', 'Un familiar', 'Alguien a quien ayudo']], ['date', 'Fecha de inicio', 'lun, 2 de nov de 2026'], ['select', 'Visitas', 'Recurrentes', ['Una vez', 'Recurrentes']]] },
+    en: { tab: 'Home Care', cta: 'Request care', fields: [['select', 'Who needs care?', 'A family member', ['Myself', 'A family member', 'Someone I help'], 'who'], ['date', 'Start date', '2026-11-02', null, 'date'], ['select', 'Visits', 'Recurring', ['One time', 'Recurring'], 'visits']] },
+    es: { tab: 'Cuidado en casa', cta: 'Pedir cuidado', fields: [['select', '¿Quién necesita cuidado?', 'Un familiar', ['Yo', 'Un familiar', 'Alguien a quien ayudo'], 'who'], ['date', 'Fecha de inicio', '2026-11-02', null, 'date'], ['select', 'Visitas', 'Recurrentes', ['Una vez', 'Recurrentes'], 'visits']] },
   },
   {
     icon: Car, to: '/rides',
-    en: { tab: 'Rides', cta: 'Request a ride', fields: [['text', 'Pick up', '412 Oak St, Ames'], ['text', 'Drop off', 'Mary Greeley Medical Center'], ['date', 'Date', 'Thu, Nov 5, 2026']] },
-    es: { tab: 'Transporte', cta: 'Pedir transporte', fields: [['text', 'Recoger en', '412 Oak St, Ames'], ['text', 'Llevar a', 'Mary Greeley Medical Center'], ['date', 'Fecha', 'jue, 5 de nov de 2026']] },
+    en: { tab: 'Rides', cta: 'Request a ride', fields: [['text', 'Pick up', '412 Oak St, Ames', null, 'from'], ['text', 'Drop off', 'Mary Greeley Medical Center', null, 'to'], ['date', 'Date', '2026-11-05', null, 'date']] },
+    es: { tab: 'Transporte', cta: 'Pedir transporte', fields: [['text', 'Recoger en', '412 Oak St, Ames', null, 'from'], ['text', 'Llevar a', 'Mary Greeley Medical Center', null, 'to'], ['date', 'Fecha', '2026-11-05', null, 'date']] },
   },
 ];
+
+/** Reads the form, turning Spanish select choices into the English values the pages use. */
+function readSearch(form, tab, lang) {
+  const data = new FormData(form);
+  const out = {};
+  tab.en.fields.forEach(([type, , , enOptions, name], i) => {
+    let v = String(data.get(name) ?? '');
+    if (type === 'select' && lang === 'es') v = enOptions[tab.es.fields[i][3].indexOf(v)] ?? v;
+    out[name] = v;
+  });
+  return out;
+}
+
+const guestsFrom = (text) => parseInt(String(text).replace(/\D/g, ''), 10) || undefined;
 
 function ServiceSearch({ lang }) {
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
   const tab = SEARCH_TABS[active];
   const c = tab[lang];
+  // Dates already picked elsewhere on the site show here too.
+  const live =
+    tab.to === '/events' || tab.to === '/catering'
+      ? { date: eventSearch.get().date }
+      : tab.to === '/equipment'
+        ? { pickUp: rentalDates.get().pickUp, returnDate: rentalDates.get().returnDate }
+        : {};
+
+  const submit = (e) => {
+    e.preventDefault();
+    const v = readSearch(e.currentTarget, tab, lang);
+    if (tab.to === '/events') {
+      eventSearch.set({ eventType: v.eventType, ...(isISODate(v.date) && { date: v.date }), ...(guestsFrom(v.guests) && { guests: guestsFrom(v.guests) }) });
+      navigate('/events');
+    } else if (tab.to === '/catering') {
+      eventSearch.set({ ...(isISODate(v.date) && { date: v.date }), ...(guestsFrom(v.guests) && { guests: guestsFrom(v.guests) }) });
+      navigate('/catering');
+    } else if (tab.to === '/equipment') {
+      if (isISODate(v.pickUp) && isISODate(v.returnDate)) rentalDates.set({ pickUp: v.pickUp, returnDate: v.returnDate });
+      navigate('/equipment');
+    } else if (tab.to === '/classes') {
+      const q = new URLSearchParams();
+      if (v.type !== 'All classes') q.set('type', v.type);
+      if (v.dates !== 'November and December') q.set('dates', v.dates);
+      if (v.level !== 'All levels') q.set('level', v.level);
+      navigate(`/classes${q.size ? `?${q}` : ''}`);
+    } else {
+      navigate(isISODate(v.date) ? `${tab.to}?date=${v.date}` : tab.to);
+    }
+  };
 
   return (
     <div className="search-widget">
@@ -298,18 +347,9 @@ function ServiceSearch({ lang }) {
           );
         })}
       </div>
-      <form
-        id="search-panel"
-        role="tabpanel"
-        aria-labelledby={`search-tab-${active}`}
-        className="search-widget__panel"
-        onSubmit={(e) => {
-          e.preventDefault();
-          navigate(tab.to);
-        }}
-      >
-        {c.fields.map(([type, label, value, options]) => (
-          <Field key={`${active}-${label}`} type={type} label={label} value={value} options={options} />
+      <form id="search-panel" role="tabpanel" aria-labelledby={`search-tab-${active}`} className="search-widget__panel" onSubmit={submit}>
+        {c.fields.map(([type, label, value, options, name]) => (
+          <Field key={`${active}-${label}`} type={type} label={label} value={live[name] ?? value} options={options ?? []} name={name} lang={lang} />
         ))}
         <Button type="submit">{c.cta}</Button>
       </form>

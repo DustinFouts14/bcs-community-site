@@ -1,12 +1,21 @@
 // Sample data for Event Space (Figma 1.1, 1.1.3, 1.2.1). No backend.
+import { createStore } from '../lib/store.js';
+import { formatDate } from '../lib/dates.js';
 
-export const SEARCH = {
+export const EVENT_TYPES = ['Wedding', 'Meeting', 'Memorial', 'Party'];
+export const EVENT_TIMES = ['4:00 PM to 11:00 PM', '9:00 AM to 4:00 PM', '10:00 AM to 2:00 PM'];
+
+/** The event search (type, date, guests, time), shared by Home, results, room details, reservation,
+ *  the package builder, checkout and confirmation. Starts from the prototype's sample search. */
+export const eventSearch = createStore('bcs.eventSearch', {
   eventType: 'Wedding',
-  date: 'Sat, Nov 21, 2026',
-  shortDate: 'Sat, Nov 21',
+  date: '2026-11-21',
   guests: 120,
   time: '4:00 PM to 11:00 PM',
-};
+});
+
+/** "Sat, Nov 21, 2026 · 4:00 PM to 11:00 PM" */
+export const eventWhen = (s) => `${formatDate(s.date)} · ${s.time}`;
 
 export const CLEANING_FEE = 75;
 
@@ -33,6 +42,7 @@ export const rooms = [
       'Free parking for 80 cars',
     ],
     gallery: ['Stage', 'Kitchen'],
+    booked: ['2026-11-07', '2026-11-14', '2026-11-28', '2026-12-05', '2026-12-19'],
   },
   {
     id: 'garden-pavilion',
@@ -56,6 +66,7 @@ export const rooms = [
       'Free parking for 80 cars',
     ],
     gallery: ['Patio', 'Lawn'],
+    booked: ['2026-11-07', '2026-11-14', '2026-11-22', '2026-11-28', '2026-12-12'],
   },
   {
     id: 'fellowship-hall',
@@ -79,8 +90,30 @@ export const rooms = [
       'Free parking for 80 cars',
     ],
     gallery: ['Tables', 'Kitchen'],
+    booked: ['2026-11-07', '2026-11-14', '2026-11-28', '2026-12-05'],
   },
 ];
+
+/** A smaller room the prototype mentions as hidden for large groups. */
+export const SMALL_ROOM = { name: 'Community Room B', capacity: 60 };
+
+export const isRoomBooked = (room, iso) => room.booked.includes(iso);
+
+/** Splits the rooms for a search into available, booked that day, and too small. */
+export function roomsFor({ date, guests }) {
+  const fits = rooms.filter((r) => r.capacity >= guests);
+  return {
+    available: fits.filter((r) => !isRoomBooked(r, date)),
+    booked: fits.filter((r) => isRoomBooked(r, date)),
+    tooSmall: [...rooms.filter((r) => r.capacity < guests), ...(guests > SMALL_ROOM.capacity ? [SMALL_ROOM] : [])],
+  };
+}
+
+/** A day is fully booked when every room big enough for the group is taken. */
+export const allBooked = (iso, guests) => {
+  const fits = rooms.filter((r) => r.capacity >= guests);
+  return fits.length > 0 && fits.every((r) => isRoomBooked(r, iso));
+};
 
 export const POLICIES = [
   'Free cancellation up to 14 days before your event.',

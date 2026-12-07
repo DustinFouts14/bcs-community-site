@@ -47,7 +47,7 @@ export default function LogHours() {
               value="Thu, Nov 5 · Driver · 9:00 AM to 12:00 PM"
               options={['Thu, Nov 5 · Driver · 9:00 AM to 12:00 PM', 'Thu, Nov 5 · Teacher · 6:30 PM to 8:00 PM']}
             />
-            <Field type="date" label="Date" value="Thu, Nov 5, 2026" />
+            <Field type="date" label="Date" value="2026-11-05" />
             <Field type="select" label="Role" value="Driver" options={['Driver', 'Teacher', 'Event setup', 'Caregiver']} />
             <Field type="select" label="Start time" value={start} onChange={(e) => setStart(e.target.value)} options={TIMES} />
             <Field type="select" label="End time" value={end} onChange={(e) => setEnd(e.target.value)} options={TIMES} />

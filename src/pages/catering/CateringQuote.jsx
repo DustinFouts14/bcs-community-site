@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { eventSearch } from '../../data/rooms.js';
+import { isISODate } from '../../lib/dates.js';
 import { CircleCheck, Clock } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
@@ -15,8 +17,9 @@ const TABLEWARE = 60;
 export default function CateringQuote() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const [search, setSearch] = eventSearch.use();
   const [menuName, setMenuName] = useState(menus.find((m) => m.id === params.get('menu'))?.name ?? 'Fiesta Buffet');
-  const [guests, setGuests] = useState('120');
+  const [guests, setGuests] = useState(String(search.guests));
   const [style, setStyle] = useState('buffet');
 
   const menu = menus.find((m) => m.name === menuName);
@@ -50,7 +53,7 @@ export default function CateringQuote() {
             Event and menu
           </h2>
           <div className="form-grid">
-            <Field type="date" label="Event date" value="Sat, Nov 21, 2026" />
+            <Field type="date" label="Event date" value={search.date} onChange={(e) => isISODate(e.target.value) && setSearch({ date: e.target.value })} />
             <Field type="select" label="Serving time" value="6:00 PM" options={['11:00 AM', '12:00 PM', '5:00 PM', '6:00 PM', '7:00 PM']} />
             <Field type="select" label="Menu" value={menuName} onChange={(e) => setMenuName(e.target.value)} options={menus.map((m) => m.name)} />
             <Field label="Guest count" value={guests} onChange={(e) => setGuests(e.target.value)} inputMode="numeric" hint={count < 20 ? 'Minimum 20 guests' : undefined} />

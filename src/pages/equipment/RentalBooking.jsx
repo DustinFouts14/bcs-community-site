@@ -4,7 +4,8 @@ import { Info } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { BackLink, Card, Checkbox, Note, RadioCards, Stepper, SummaryLines } from '../../components/ui.jsx';
-import { RENTAL } from '../../data/services.js';
+import { RENTAL, rentalDates, rentalDays, rentalRange } from '../../data/services.js';
+import { addDays, isISODate } from '../../lib/dates.js';
 import { money } from '../../lib/format.js';
 
 const TIMES = ['9:00 AM', '12:00 PM', '3:00 PM', '5:00 PM'];
@@ -14,10 +15,12 @@ export default function RentalBooking() {
   const navigate = useNavigate();
   const [delivery, setDelivery] = useState('deliver');
   const deliveryFee = delivery === 'deliver' ? RENTAL.deliveryFee : 0;
+  const [dates, setDates] = rentalDates.use();
+  const days = rentalDays(dates);
+  const itemLines = RENTAL.items.map(([name, qty, price]) => [`${name} x ${qty}`, qty * price * days]);
+  const itemsTotal = itemLines.reduce((sum, [, v]) => sum + v, 0);
   const lines = [
-    ['Round tables x 15', money(240)],
-    ['Folding chairs x 120', money(360)],
-    ['Tablecloths x 15', money(120)],
+    ...itemLines.map(([label, v]) => [label, money(v)]),
     ...(deliveryFee ? [['Delivery and setup', money(deliveryFee)]] : []),
     ['Refundable deposit', money(RENTAL.deposit)],
   ];
@@ -40,9 +43,25 @@ export default function RentalBooking() {
         >
           <Card title="Pick up and return">
             <div className="form-grid">
-              <Field type="date" label="Pick up date" value={RENTAL.pickUp} />
+              <Field
+                type="date"
+                label="Pick up date"
+                value={dates.pickUp}
+                onChange={(e) => isISODate(e.target.value) && setDates({ pickUp: e.target.value, returnDate: addDays(e.target.value, Math.max(days, 1)) })}
+              />
               <Field type="select" label="Pick up time" value="3:00 PM" options={TIMES} />
-              <Field type="date" label="Return date" value={RENTAL.returnDate} />
+              <Field
+                type="date"
+                label="Return date"
+                value={dates.returnDate}
+                min={addDays(dates.pickUp, 1)}
+                onChange={(e) => isISODate(e.target.value) && setDates({ returnDate: e.target.value })}
+              />
+              {days === 0 && (
+                <p className="small strong text-coral span-all" role="alert">
+                  The return date must be after the pick up date.
+                </p>
+              )}
               <Field type="select" label="Return time" value="12:00 PM" options={TIMES} />
             </div>
           </Card>
@@ -74,7 +93,9 @@ export default function RentalBooking() {
             </div>
             <div className="row row--between" style={{ marginTop: 24 }}>
               <BackLink to="/equipment" />
-              <Button type="submit">Continue to payment</Button>
+              <Button type="submit" disabled={days === 0}>
+                Continue to payment
+              </Button>
             </div>
           </Card>
         </form>
@@ -85,10 +106,10 @@ export default function RentalBooking() {
             Equipment rental
           </h2>
           <p className="muted small" style={{ margin: '6px 0 16px' }}>
-            Fri, Nov 20 to Sun, Nov 22 · {RENTAL.days} days
+            {rentalRange(dates)} · {days} {days === 1 ? 'day' : 'days'}
           </p>
           <hr className="divider" style={{ margin: '0 0 14px' }} />
-          <SummaryLines lines={lines} total={money(720 + deliveryFee + RENTAL.deposit)} />
+          <SummaryLines lines={lines} total={money(itemsTotal + deliveryFee + RENTAL.deposit)} />
         </aside>
       </div>
     </div>

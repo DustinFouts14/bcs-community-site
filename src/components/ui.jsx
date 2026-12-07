@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Info, Minus, Plus, X } from 'lucide-react';
+import { isISODate, longDate, monthGrid, monthName, monthOf, toISO } from '../lib/dates.js';
 
 /* ---------- Navigation helpers ---------- */
 
@@ -186,10 +187,29 @@ export function KeyValues({ rows, className = '' }) {
 
 /* ---------- Form controls ---------- */
 
-export function Checkbox({ label, hint, defaultChecked = false, ...rest }) {
+/** On/off switch (role="switch"); shows "On" or "Off" beside the track. */
+export function Switch({ label, checked, onChange, hint }) {
+  return (
+    <div className="switch-row">
+      <span>
+        <span style={{ display: 'block' }}>{label}</span>
+        {hint && <span className="muted small">{hint}</span>}
+      </span>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch" onClick={() => onChange(!checked)}>
+        <span className={`switch__text ${checked ? 'text-success' : 'muted'}`}>{checked ? 'On' : 'Off'}</span>
+        <span className="switch__track" aria-hidden="true">
+          <span className="switch__thumb" />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+export function Checkbox({ label, hint, defaultChecked = false, checked, ...rest }) {
+  const state = checked === undefined ? { defaultChecked } : { checked };
   return (
     <label className="check">
-      <input type="checkbox" defaultChecked={defaultChecked} {...rest} />
+      <input type="checkbox" {...state} {...rest} />
       <span>
         {label}
         {hint && <span className="check__hint">{hint}</span>}
@@ -271,46 +291,60 @@ export function SeatBar({ taken, total }) {
 
 /* ---------- Calendar (November 2026 sample month) ---------- */
 
-export function Calendar({ selected = 21, booked = [7, 14, 28], onSelect }) {
-  const [day, setDay] = useState(selected);
-  // November 1, 2026 falls on a Sunday.
-  const days = Array.from({ length: 30 }, (_, i) => i + 1);
+/**
+ * Month calendar. value is an ISO day ("2026-11-21"); onChange(iso) runs when a free day is picked.
+ * isBooked(iso) marks days that can't be picked. The arrows move between months, and the view
+ * follows value when it is changed somewhere else (for example in a date field).
+ */
+export function Calendar({ value, onChange, isBooked = () => false }) {
+  const [view, setView] = useState(() => (isISODate(value) ? monthOf(value) : { year: 2026, month: 10 }));
+  useEffect(() => {
+    if (!isISODate(value)) return;
+    const { year, month } = monthOf(value);
+    setView((v) => (v.year === year && v.month === month ? v : { year, month }));
+  }, [value]);
+
+  const { firstWeekday, days } = monthGrid(view.year, view.month);
+  const step = (n) =>
+    setView(({ year, month }) => {
+      const d = new Date(Date.UTC(year, month + n, 1));
+      return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+    });
+  const title = `${monthName(view.month)} ${view.year}`;
+
   return (
     <div className="calendar">
       <div className="calendar__head">
-        <span>November 2026</span>
+        <span aria-live="polite">{title}</span>
         <span className="row" style={{ gap: 4 }}>
-          <button type="button" className="icon-btn" aria-label="Previous month" style={{ width: 28, height: 28 }}>
+          <button type="button" className="icon-btn" aria-label="Previous month" style={{ width: 28, height: 28 }} onClick={() => step(-1)}>
             <ChevronLeft size={18} />
           </button>
-          <button type="button" className="icon-btn" aria-label="Next month" style={{ width: 28, height: 28 }}>
+          <button type="button" className="icon-btn" aria-label="Next month" style={{ width: 28, height: 28 }} onClick={() => step(1)}>
             <ChevronRight size={18} />
           </button>
         </span>
       </div>
-      <div className="calendar__grid">
+      <div className="calendar__grid" role="group" aria-label={title}>
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
           <span key={i} className="calendar__dow" aria-hidden="true">
             {d}
           </span>
         ))}
-        {days.map((d) => {
-          const isBooked = booked.includes(d);
-          const isSelected = d === day;
+        {Array.from({ length: days }, (_, i) => i + 1).map((d) => {
+          const iso = toISO(view.year, view.month, d);
+          const booked = isBooked(iso);
+          const selected = iso === value;
           return (
             <button
-              key={d}
+              key={iso}
               type="button"
-              className={`calendar__day${isBooked ? ' calendar__day--booked' : ''}${
-                isSelected ? ' calendar__day--selected' : ''
-              }`}
-              disabled={isBooked}
-              aria-pressed={isSelected}
-              aria-label={`November ${d}${isBooked ? ', booked' : ''}`}
-              onClick={() => {
-                setDay(d);
-                onSelect?.(d);
-              }}
+              className={`calendar__day${booked ? ' calendar__day--booked' : ''}${selected ? ' calendar__day--selected' : ''}`}
+              style={d === 1 ? { gridColumnStart: firstWeekday + 1 } : undefined}
+              disabled={booked}
+              aria-pressed={selected}
+              aria-label={`${longDate(iso)}${booked ? ', booked' : ''}`}
+              onClick={() => onChange?.(iso)}
             >
               {d}
             </button>

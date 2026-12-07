@@ -1,18 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarDays, User } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { ChipGroup } from '../../components/Chip.jsx';
 import { PageHead, SeatBar } from '../../components/ui.jsx';
-import { CLASS_TYPES, classes, isFull, priceLabel } from '../../data/classes.js';
+import { CLASS_TYPES, DATE_FILTERS, classes, inDateRange, isFull, priceLabel } from '../../data/classes.js';
 
-/* Figma: 4.1 Classes Catalog. Type and level filters work on the sample data. */
+/* Figma: 4.1 Classes Catalog. Type, date and level filters work on the sample data, and start from
+ * ?type=, ?dates= and ?level= so the Home page's Classes search lands on matching classes. */
 export default function ClassesCatalog() {
-  const [type, setType] = useState('All');
-  const [level, setLevel] = useState('All levels');
+  const [params] = useSearchParams();
+  const pick = (key, allowed, fallback) => (allowed.includes(params.get(key)) ? params.get(key) : fallback);
+  const [type, setType] = useState(() => pick('type', CLASS_TYPES, 'All'));
+  const [dates, setDates] = useState(() => pick('dates', Object.keys(DATE_FILTERS), 'November and December'));
+  const [level, setLevel] = useState(() => pick('level', ['Beginner', 'Intermediate'], 'All levels'));
+  // A new search from Home while this page is open replaces the filters.
+  const query = params.toString();
+  useEffect(() => {
+    if (!query) return;
+    setType(pick('type', CLASS_TYPES, 'All'));
+    setDates(pick('dates', Object.keys(DATE_FILTERS), 'November and December'));
+    setLevel(pick('level', ['Beginner', 'Intermediate'], 'All levels'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
 
-  const matches = (c) => (type === 'All' || c.type === type) && (level === 'All levels' || c.level === level);
+  const matches = (c) =>
+    (type === 'All' || c.type === type) &&
+    (level === 'All levels' || c.level === level || c.level === 'All levels') &&
+    inDateRange(c, dates);
   const groups = CLASS_TYPES.map((t) => [t, classes.filter((c) => c.type === t && matches(c))]).filter(
     ([, list]) => list.length,
   );
@@ -34,7 +51,7 @@ export default function ClassesCatalog() {
         </div>
         <div className="row row--wrap" style={{ gap: 16 }}>
           <div style={{ width: 208 }}>
-            <Field type="select" label="Dates" value="November and December" options={['November and December', 'November', 'December']} />
+            <Field type="select" label="Dates" value={dates} onChange={(e) => setDates(e.target.value)} options={Object.keys(DATE_FILTERS)} />
           </div>
           <div style={{ width: 160 }}>
             <Field

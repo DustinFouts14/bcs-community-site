@@ -4,11 +4,13 @@ import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { Avatar, BackLink, Card, Checkbox, PageHead, SummaryLines } from '../../components/ui.jsx';
-import { member } from '../../data/account.js';
+import { NOTIFICATION_TYPES, member, notificationPrefs } from '../../data/account.js';
 
-/* Figma: 10.1.3 User Profile */
+/* Figma: 10.1.3 User Profile. The email, text and "Notify me about" choices are the same settings
+ * as the notifications menu (data/account.js notificationPrefs). */
 export default function Profile() {
   const navigate = useNavigate();
+  const [prefs, setPrefs] = notificationPrefs.use();
   const save = (e) => {
     e?.preventDefault();
     navigate('/my-bookings');
@@ -66,10 +68,34 @@ export default function Profile() {
 
           <Card title="Reminders and notifications">
             <div className="checks">
-              <Checkbox label="Email confirmations and receipts" defaultChecked />
-              <Checkbox label="Text message reminders" hint="Sent the day before and on the day of each booking." defaultChecked />
+              <Checkbox label="Email confirmations and receipts" checked={prefs.email} onChange={(e) => setPrefs({ email: e.target.checked })} />
+              <Checkbox
+                label="Text message reminders"
+                hint="Sent the day before and on the day of each booking."
+                checked={prefs.sms}
+                onChange={(e) => setPrefs({ sms: e.target.checked })}
+              />
               <Checkbox label="Monthly community newsletter" />
             </div>
+            <fieldset className="checks" style={{ border: 0, padding: 0, margin: '18px 0 0' }}>
+              <legend className="field__label" style={{ marginBottom: 10 }}>
+                Notify me about
+              </legend>
+              {NOTIFICATION_TYPES.map((t) => (
+                <Checkbox
+                  key={t.id}
+                  label={t.label}
+                  hint={t.hint}
+                  checked={!prefs.muted.includes(t.id)}
+                  onChange={(e) =>
+                    setPrefs((p) => ({ muted: e.target.checked ? p.muted.filter((m) => m !== t.id) : [...new Set([...p.muted, t.id])] }))
+                  }
+                />
+              ))}
+            </fieldset>
+            <p className="muted small" style={{ marginTop: 12 }}>
+              Changes apply right away, here, in the notifications menu and on My Bookings.
+            </p>
             <div className="form-grid" style={{ marginTop: 16 }}>
               <Field type="select" label="Remind me" value="1 day before" options={['2 hours before', '1 day before', '2 days before']} />
               <Field type="select" label="Quiet hours" value="9:00 PM to 8:00 AM" options={['None', '9:00 PM to 8:00 AM', '10:00 PM to 7:00 AM']} />

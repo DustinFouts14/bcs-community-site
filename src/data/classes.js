@@ -12,6 +12,8 @@ export const classes = [
     price: 0,
     priceNote: 'no cost to join',
     when: 'Tuesdays, 6:00 PM · Nov 3 to Dec 15',
+    start: '2026-11-03',
+    end: '2026-12-15',
     room: 'Classroom 1',
     about: 'Build everyday Spanish through games, role play and conversation with neighbors. No experience needed.',
     instructor: 'Rosa Medina',
@@ -27,6 +29,8 @@ export const classes = [
     price: 10,
     priceNote: 'charged only if a seat opens',
     when: 'Thursdays, 6:30 PM · Nov 5 to Dec 17',
+    start: '2026-11-05',
+    end: '2026-12-17',
     room: 'Classroom 1',
     about: 'Practice the phrases nurses, aides and front desk staff use most with Spanish speaking patients.',
     instructor: 'Daniel Ortiz',
@@ -43,6 +47,8 @@ export const classes = [
     price: 0,
     priceNote: 'no cost to join',
     when: 'Saturdays, 9:30 AM · Ongoing',
+    start: '2026-11-07',
+    end: '2026-12-19',
     room: 'Library corner',
     about: 'Stories, songs and crafts in English and Spanish for kids ages 3 to 8 and their grown ups.',
     instructor: 'Ana Ruiz',
@@ -58,6 +64,8 @@ export const classes = [
     price: 12,
     priceNote: 'for the full class',
     when: 'Sat, Dec 5 · 1:00 PM',
+    start: '2026-12-05',
+    end: '2026-12-05',
     room: 'Art Room 1',
     about: 'Make a fresh evergreen wreath to take home. All greenery, ribbon and tools are provided.',
     instructor: 'Linda Park',
@@ -73,6 +81,8 @@ export const classes = [
     price: 0,
     priceNote: 'no cost to join',
     when: 'Mondays, 5:30 PM · Nov 2 to Dec 14',
+    start: '2026-11-02',
+    end: '2026-12-14',
     room: 'Art Room 1',
     about: 'Learn basic stitches and finish a scarf by the last session. Yarn and hooks are provided.',
     instructor: 'Grace Miller',
@@ -88,6 +98,8 @@ export const classes = [
     price: 0,
     priceNote: 'no cost to join',
     when: 'Sun, Nov 1 · 2:00 PM',
+    start: '2026-11-01',
+    end: '2026-11-01',
     room: 'Art Room 1',
     about: 'Make colorful cempasúchil paper flowers and learn the traditions behind them.',
     instructor: 'Ana Ruiz',
@@ -103,6 +115,8 @@ export const classes = [
     price: 15,
     priceNote: 'for the full class',
     when: 'Saturdays, 10:00 AM · Nov 7 to Dec 12',
+    start: '2026-11-07',
+    end: '2026-12-12',
     room: 'Art Room 2',
     about: 'Learn washes, layering and simple landscapes in a relaxed group. All paints, brushes and paper are provided.',
     instructor: 'Tom Becker',
@@ -118,6 +132,8 @@ export const classes = [
     price: 15,
     priceNote: 'for the full class',
     when: 'Wednesdays, 7:00 PM · Nov 4 to Dec 9',
+    start: '2026-11-04',
+    end: '2026-12-09',
     room: 'Art Room 2',
     about: 'Paint a portrait from a photo, covering proportions, skin tones and light.',
     instructor: 'Tom Becker',
@@ -133,6 +149,8 @@ export const classes = [
     price: 8,
     priceNote: 'for the full class',
     when: 'Fri, Nov 13 · 6:00 PM',
+    start: '2026-11-13',
+    end: '2026-11-13',
     room: 'Art Room 2',
     about: 'A guided canvas painting for the whole family, with snacks included. Price is per person.',
     instructor: 'Maya Chen',
@@ -145,3 +163,14 @@ export const classes = [
 export const getClass = (slug) => classes.find((c) => c.slug === slug);
 export const isFull = (c) => c.seatsLeft === 0;
 export const priceLabel = (c) => (c.price === 0 ? 'Free' : `$${c.price}`);
+
+/** Date filter options for the catalog. A class matches a month when any of its sessions falls in it. */
+export const DATE_FILTERS = {
+  'November and December': ['2026-11-01', '2026-12-31'],
+  November: ['2026-11-01', '2026-11-30'],
+  December: ['2026-12-01', '2026-12-31'],
+};
+export const inDateRange = (c, filter) => {
+  const [from, to] = DATE_FILTERS[filter] ?? DATE_FILTERS['November and December'];
+  return c.start <= to && c.end >= from;
+};

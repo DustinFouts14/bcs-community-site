@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Building2, Check, CircleCheck, Info, Mail } from 'lucide-react';
-import { BackLink, Modal, RadioCards, IconCircle, Note } from './ui.jsx';
+import { Bell, BellOff, Building2, Check, CircleCheck, EyeOff, Info, Mail } from 'lucide-react';
+import { BackLink, Modal, RadioCards, IconCircle, Note, Switch } from './ui.jsx';
 import Button from './Button.jsx';
 import { useOverlay } from '../lib/overlay.js';
-import { notifications } from '../data/account.js';
+import { NOTIFICATION_TYPES, deliveryLabel, notificationPrefs, visibleNotifications } from '../data/account.js';
 import { ICONS } from '../lib/icons.js';
 
 /** Renders whichever Figma overlay frame ?overlay= names, on top of the current page. */
@@ -17,9 +17,29 @@ export default function Overlays() {
   return null;
 }
 
-/* Figma: Overlay: Notifications (10.4) */
+/* Figma: Overlay: Notifications (10.4)
+ * Settings live in data/account.js notificationPrefs (saved in the browser), so turning something off
+ * here also shows in the header bell, My Bookings and the profile page. */
 function NotificationsOverlay({ onClose }) {
-  const [items, setItems] = useState(notifications);
+  const [prefs, setPrefs] = notificationPrefs.use();
+  const [status, setStatus] = useState('');
+  const items = visibleNotifications(prefs);
+  const unread = items.filter((n) => n.unread).length;
+  const typeLabel = (id) => NOTIFICATION_TYPES.find((t) => t.id === id).label;
+
+  const mute = (type) => {
+    setPrefs((p) => ({ muted: [...new Set([...p.muted, type])] }));
+    setStatus(`${typeLabel(type)} turned off.`);
+  };
+  const unmute = (type) => {
+    setPrefs((p) => ({ muted: p.muted.filter((t) => t !== type) }));
+    setStatus(`${typeLabel(type)} turned back on.`);
+  };
+  const setChannel = (channel, on) => {
+    setPrefs({ [channel]: on });
+    setStatus(`${channel === 'email' ? 'Email notifications' : 'SMS reminders'} turned ${on ? 'on' : 'off'}.`);
+  };
+
   return (
     <Modal label="Notifications" onClose={onClose} placement="top" size="menu" showClose={false}>
       <div style={{ marginBottom: 12 }}>
@@ -29,17 +49,27 @@ function NotificationsOverlay({ onClose }) {
         <h2 className="card-title" style={{ fontSize: 20 }}>
           Notifications
         </h2>
-        <button type="button" className="text-link" onClick={() => setItems(items.map((n) => ({ ...n, unread: false })))}>
+        <button
+          type="button"
+          className="text-link"
+          disabled={!unread}
+          onClick={() => {
+            setPrefs((p) => ({ read: [...new Set([...p.read, ...items.map((n) => n.id)])] }));
+            setStatus('All notifications marked read.');
+          }}
+        >
           Mark all read
         </button>
       </div>
+
+      {items.length === 0 && <p className="muted small" style={{ padding: '8px 14px' }}>Every notification type is turned off.</p>}
       <ul className="plain" style={{ display: 'grid', gap: 8 }}>
         {items.map((n) => {
           const Icon = ICONS[n.icon];
-          const ViaIcon = n.via === 'SMS' ? Bell : Mail;
+          const ViaIcon = !n.delivered.length ? EyeOff : n.delivered.includes('email') ? Mail : Bell;
           return (
             <li
-              key={n.title}
+              key={n.id}
               className="row"
               style={{
                 alignItems: 'flex-start',
@@ -52,7 +82,7 @@ function NotificationsOverlay({ onClose }) {
               <span className={n.unread ? 'icon-circle icon-circle--white' : 'icon-circle'} style={n.unread ? {} : { background: 'none' }}>
                 <Icon size={20} aria-hidden="true" />
               </span>
-              <span>
+              <span style={{ flex: 1 }}>
                 <span className="strong" style={{ display: 'block' }}>
                   {n.title}
                   {n.unread && <span className="sr-only"> (unread)</span>}
@@ -60,25 +90,49 @@ function NotificationsOverlay({ onClose }) {
                 <span className="muted small" style={{ display: 'block' }}>
                   {n.meta}
                 </span>
-                <span className="muted small meta" style={{ marginTop: 2 }}>
-                  <ViaIcon size={13} aria-hidden="true" /> Sent by {n.via}
+                <span className={`small meta ${n.delivered.length ? 'muted' : 'text-coral'}`} style={{ marginTop: 2 }}>
+                  <ViaIcon size={13} aria-hidden="true" /> {deliveryLabel(n)}
                 </span>
               </span>
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 32, height: 32, flexShrink: 0 }}
+                aria-label={`Turn off ${typeLabel(n.type).toLowerCase()}`}
+                title={`Turn off ${typeLabel(n.type).toLowerCase()}`}
+                onClick={() => mute(n.type)}
+              >
+                <BellOff size={16} aria-hidden="true" />
+              </button>
             </li>
           );
         })}
       </ul>
+
+      {prefs.muted.length > 0 && (
+        <ul className="plain" style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+          {prefs.muted.map((type) => (
+            <li key={type} className="row row--between small" style={{ padding: '6px 14px', background: 'var(--color-surface-alt)', borderRadius: 10 }}>
+              <span className="muted">
+                <BellOff size={13} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />
+                {typeLabel(type)} are off
+              </span>
+              <button type="button" className="text-link" onClick={() => unmute(type)}>
+                Turn back on
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <hr className="divider" style={{ margin: '16px 0 12px' }} />
-      <div className="lines">
-        <div className="line">
-          <span>Email notifications</span>
-          <span className="text-success strong">On</span>
-        </div>
-        <div className="line">
-          <span>SMS reminders</span>
-          <span className="text-success strong">On</span>
-        </div>
+      <div className="stack" style={{ '--stack': '10px' }}>
+        <Switch label="Email notifications" checked={prefs.email} onChange={(on) => setChannel('email', on)} />
+        <Switch label="SMS reminders" checked={prefs.sms} onChange={(on) => setChannel('sms', on)} />
       </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        {status}
+      </p>
     </Modal>
   );
 }

@@ -5,7 +5,8 @@ import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import Field from '../../components/Field.jsx';
 import { IconCircle, Note, PageHead, Quantity, RadioCards, SummaryLines } from '../../components/ui.jsx';
-import { CLEANING_FEE, SEARCH, getRoom } from '../../data/rooms.js';
+import { CLEANING_FEE, eventSearch, getRoom, isRoomBooked } from '../../data/rooms.js';
+import { formatDate } from '../../lib/dates.js';
 import { equipment, menus } from '../../data/services.js';
 import { money, shortMoney } from '../../lib/format.js';
 
@@ -15,6 +16,8 @@ const START_QTY = { 'round-table': 15, 'folding-chair': 120, tablecloth: 15, 'pa
 /* Figma: 9.1 Event Package Builder. Totals update live; the 10% bundle discount is applied to all three. */
 export default function EventPackageBuilder() {
   const room = getRoom('main-hall');
+  const [search] = eventSearch.use();
+  const roomFree = !isRoomBooked(room, search.date);
   const items = equipment.filter((e) => PACKAGE_ITEMS.includes(e.id));
   const [qty, setQty] = useState(START_QTY);
   const [menuId, setMenuId] = useState('fiesta-buffet');
@@ -22,17 +25,17 @@ export default function EventPackageBuilder() {
 
   const roomTotal = room.price + CLEANING_FEE;
   const equipTotal = items.reduce((sum, e) => sum + e.price * qty[e.id], 0);
-  const cateringTotal = menu.price * SEARCH.guests;
+  const cateringTotal = menu.price * search.guests;
   const discount = Math.round((roomTotal + equipTotal + cateringTotal) * 0.1);
   const total = roomTotal + equipTotal + cateringTotal - discount;
 
-  const header = (Icon, title) => (
+  const header = (Icon, title, free = true) => (
     <div className="card-head">
       <div className="row">
         <IconCircle icon={Icon} size="sm" />
         <h2 className="card-title">{title}</h2>
       </div>
-      <Badge tone="green">Available</Badge>
+      <Badge tone={free ? 'green' : 'coral'}>{free ? 'Available' : 'Booked'}</Badge>
     </div>
   );
 
@@ -46,14 +49,20 @@ export default function EventPackageBuilder() {
         <Badge tone="gold">Save 10%</Badge>
       </PageHead>
 
-      <Note icon={CircleCheck} tone="success">
-        Room, equipment and catering are all available on {SEARCH.date} for {SEARCH.guests} guests.
-      </Note>
+      {roomFree ? (
+        <Note icon={CircleCheck} tone="success">
+          Room, equipment and catering are all available on {formatDate(search.date)} for {search.guests} guests.
+        </Note>
+      ) : (
+        <Note icon={Info} tone="warm">
+          {room.name} is booked on {formatDate(search.date)}. <Link to="/events" className="text-link">Pick another date</Link> to build this package.
+        </Note>
+      )}
 
       <div className="layout-aside" style={{ marginTop: 24 }}>
         <div className="stack">
           <section className="card">
-            {header(Building2, '1. Venue')}
+            {header(Building2, '1. Venue', roomFree)}
             <div className="row card--sand" style={{ padding: 10, borderRadius: 12, gap: 16 }}>
               <span className="photo photo--teal" style={{ minHeight: 64, width: 96 }} aria-hidden="true">
                 <Building2 size={24} />
@@ -61,7 +70,7 @@ export default function EventPackageBuilder() {
               <div style={{ flex: 1 }}>
                 <p className="strong">{room.name}</p>
                 <p className="muted small">
-                  {SEARCH.shortDate} · {SEARCH.time} · up to {room.capacity} guests
+                  {formatDate(search.date, { year: false })} · {search.time} · up to {room.capacity} guests
                 </p>
               </div>
               <Link to="/events" className="text-link" style={{ marginRight: 12 }}>
@@ -116,19 +125,19 @@ export default function EventPackageBuilder() {
               Your package
             </h2>
             <p className="muted small" style={{ margin: '6px 0 16px' }}>
-              {SEARCH.date} · {SEARCH.guests} guests
+              {formatDate(search.date)} · {search.guests} guests
             </p>
             <hr className="divider" style={{ margin: '0 0 14px' }} />
             <SummaryLines
               lines={[
                 ['Main Hall and cleaning', money(roomTotal)],
                 ['Equipment, 1 day', money(equipTotal)],
-                [`${menu.name} x ${SEARCH.guests}`, money(cateringTotal)],
+                [`${menu.name} x ${search.guests}`, money(cateringTotal)],
                 ['Package discount (10%)', money(-discount)],
               ]}
               total={money(total)}
             />
-            <Button to="/checkout/event-package" block style={{ marginTop: 18 }}>
+            <Button to={roomFree ? '/checkout/event-package' : undefined} disabled={!roomFree} block style={{ marginTop: 18 }}>
               Check out once
             </Button>
           </div>

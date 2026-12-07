@@ -6,7 +6,8 @@ import Chip from '../components/Chip.jsx';
 import Field from '../components/Field.jsx';
 import { BackLink, Checkbox, Note, Stepper, SummaryLines } from '../components/ui.jsx';
 import { getCheckout } from '../data/orders.js';
-import { FEE_SCHEDULE } from '../data/services.js';
+import { FEE_SCHEDULE, rentalDates } from '../data/services.js';
+import { eventSearch } from '../data/rooms.js';
 import { member } from '../data/account.js';
 import { money } from '../lib/format.js';
 import NotFound from './NotFound.jsx';
@@ -14,10 +15,13 @@ import NotFound from './NotFound.jsx';
 /* Figma: 10.2 Checkout and Payment, and every "10.2 Checkout: ..." frame. One template, data in data/orders.js.
  * Sample only: nothing is charged and no card data leaves the page. */
 export default function Checkout() {
-  const order = getCheckout(useParams().orderId);
+  const base = getCheckout(useParams().orderId);
   const navigate = useNavigate();
   const [method, setMethod] = useState('card');
-  if (!order) return <NotFound />;
+  const [search] = eventSearch.use();
+  const [rental] = rentalDates.use();
+  if (!base) return <NotFound />;
+  const order = base.withState ? { ...base, ...base.withState({ search, rental }) } : base;
 
   return (
     <div className="container page">

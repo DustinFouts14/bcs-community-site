@@ -2,10 +2,24 @@
 // ("1.2.2 Confirmation", "4.2 Registration Successful", "8.2.1 Shift Sign Up Successful", ...)
 // is one template filled from an entry here. URLs: /checkout/:id and /success/:id.
 
-import { CLEANING_FEE, SEARCH, rooms } from './rooms.js';
+import { CLEANING_FEE, eventWhen, rooms } from './rooms.js';
 import { classes } from './classes.js';
-import { RENTAL } from './services.js';
+import { RENTAL, RENTAL_PER_DAY, rentalDays, rentalRange } from './services.js';
+import { addDays, formatDate } from '../lib/dates.js';
 import { money } from '../lib/format.js';
+
+/* Entries whose dates come from what the visitor picked have withState({ search, rental }),
+ * which returns the fields to override. search = event search, rental = rental dates. */
+const rentalLines = (rental) => {
+  const days = rentalDays(rental);
+  return [
+    [`15 tables, 120 chairs, 15 tablecloths (${days} ${days === 1 ? 'day' : 'days'})`, money(RENTAL_PER_DAY * days)],
+    ['Delivery and setup', money(RENTAL.deliveryFee)],
+    ['Refundable deposit', money(RENTAL.deposit)],
+  ];
+};
+const rentalTotal = (rental) => RENTAL_PER_DAY * rentalDays(rental) + RENTAL.deliveryFee + RENTAL.deposit;
+const rentalWhen = (rental) => `${rentalRange(rental)} · Delivered to 1820 Lincoln Way`;
 
 const CARD = 'Visa ending 4242';
 const EMAIL = 'maria.lopez@email.com';
@@ -17,7 +31,8 @@ const roomCheckouts = rooms.map((room) => {
   return {
     id: `room-${room.id}`,
     title: room.name,
-    when: `${SEARCH.date} · ${SEARCH.time}`,
+    when: '',
+    withState: ({ search }) => ({ when: eventWhen(search) }),
     lines: [
       ['Room fee', money(room.price)],
       ['Cleaning fee', money(CLEANING_FEE)],
@@ -43,19 +58,13 @@ export const checkouts = [
   {
     id: 'equipment-rental',
     title: 'Equipment rental',
-    when: `Fri, Nov 20 to Sun, Nov 22 · Delivered to 1820 Lincoln Way`,
-    lines: [
-      ['15 tables, 120 chairs, 15 tablecloths (2 days)', money(720)],
-      ['Delivery and setup', money(RENTAL.deliveryFee)],
-      ['Refundable deposit', money(RENTAL.deposit)],
-    ],
-    total: 860,
+    withState: ({ rental }) => ({ when: rentalWhen(rental), lines: rentalLines(rental), total: rentalTotal(rental) }),
     success: 'equipment-rental',
   },
   {
     id: 'event-package',
     title: 'Event package: Main Hall, equipment and catering',
-    when: `${SEARCH.date} · ${SEARCH.guests} guests`,
+    withState: ({ search }) => ({ when: `${formatDate(search.date)} · ${search.guests} guests` }),
     lines: [
       ['Main Hall and cleaning', money(525)],
       ['Equipment and Fiesta Buffet', money(2565)],
@@ -81,10 +90,19 @@ const roomSuccesses = rooms.map((room) => ({
   lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
   rows: [
     ['Booking', room.name],
-    ['When', `${SEARCH.date} · ${SEARCH.time}`],
+    ['When', ''],
     ['Total', `${money(room.price + CLEANING_FEE)} · ${CARD}`],
   ],
-  note: 'Need to change plans? Modify or cancel for free until Sat, Nov 7 from My Bookings.',
+  // Free cancellation runs until 14 days before the event (see POLICIES in rooms.js).
+  withState: ({ search }) => ({
+    rows: [
+      ['Booking', room.name],
+      ['When', eventWhen(search)],
+      ['Total', `${money(room.price + CLEANING_FEE)} · ${CARD}`],
+    ],
+    note: `Need to change plans? Modify or cancel for free until ${formatDate(addDays(search.date, -14), { year: false })} from My Bookings.`,
+  }),
+  note: '',
   noteIcon: 'calendar',
   actions: [toMyBookings, toHome],
   extra: addOns,
@@ -132,10 +150,15 @@ export const successes = [
     lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
     rows: [
       ['Booking', 'Equipment rental'],
-      ['When', 'Fri, Nov 20 to Sun, Nov 22 · Delivered to 1820 Lincoln Way'],
-      ['Total', `${money(860)} · ${CARD}`],
     ],
-    note: 'We deliver Fri, Nov 20 between 3 and 5 PM. Your $100 deposit is released when everything comes back on time.',
+    withState: ({ rental }) => ({
+      rows: [
+        ['Booking', 'Equipment rental'],
+        ['When', rentalWhen(rental)],
+        ['Total', `${money(rentalTotal(rental))} · ${CARD}`],
+      ],
+      note: `We deliver ${formatDate(rental.pickUp, { year: false })} between 3 and 5 PM. Your $100 deposit is released when everything comes back on time.`,
+    }),
     actions: [toMyBookings, toHome],
   },
   {
@@ -144,10 +167,16 @@ export const successes = [
     lead: `Confirmation BCS-10482 was sent to ${EMAIL} and by text message.`,
     rows: [
       ['Booking', 'Event package: Main Hall, equipment and catering'],
-      ['When', `${SEARCH.date} · ${SEARCH.guests} guests`],
       ['Total', `${money(2781)} · ${CARD}`],
     ],
-    note: 'Your room, equipment and catering are all confirmed for Sat, Nov 21. Change any part from My Bookings.',
+    withState: ({ search }) => ({
+      rows: [
+        ['Booking', 'Event package: Main Hall, equipment and catering'],
+        ['When', `${formatDate(search.date)} · ${search.guests} guests`],
+        ['Total', `${money(2781)} · ${CARD}`],
+      ],
+      note: `Your room, equipment and catering are all confirmed for ${formatDate(search.date, { year: false })}. Change any part from My Bookings.`,
+    }),
     actions: [toMyBookings, toHome],
   },
   ...classSuccesses,

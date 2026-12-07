@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { isISODate } from '../../lib/dates.js';
 import { Repeat, ShieldCheck } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
@@ -8,6 +9,7 @@ import { Card, Note, PageHead, RadioCards } from '../../components/ui.jsx';
 
 /* Figma: 5.1 Home Care Request */
 export default function HomeCareRequest() {
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const [schedule, setSchedule] = useState('Recurring');
   const [saved, setSaved] = useState(false);
@@ -65,7 +67,7 @@ export default function HomeCareRequest() {
           <Card title="Schedule">
             <ChipGroup label="Visit type" options={['One time', 'Recurring']} value={schedule} onChange={setSchedule} />
             <div className="form-grid" style={{ marginTop: 16 }}>
-              <Field type="date" label={schedule === 'Recurring' ? 'Start date' : 'Visit date'} value="Mon, Nov 2, 2026" />
+              <Field type="date" label={schedule === 'Recurring' ? 'Start date' : 'Visit date'} value={isISODate(params.get('date')) ? params.get('date') : '2026-11-02'} />
               {schedule === 'Recurring' ? (
                 <Field type="select" label="Days" value="Mon, Wed, Fri" options={['Mon, Wed, Fri', 'Tue, Thu', 'Every weekday', 'Weekends']} />
               ) : (

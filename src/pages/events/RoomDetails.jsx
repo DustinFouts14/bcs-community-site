@@ -1,16 +1,31 @@
-import { useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Accessibility, Check, CircleCheck, Gift, Image, MapPin, Users } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { BackLink, Breadcrumbs, Calendar, Card, Photo, SummaryLines } from '../../components/ui.jsx';
-import { CLEANING_FEE, POLICIES, SEARCH, getRoom } from '../../data/rooms.js';
+import { CLEANING_FEE, EVENT_TIMES, POLICIES, eventSearch, getRoom, isRoomBooked } from '../../data/rooms.js';
+import { formatDate, isISODate } from '../../lib/dates.js';
 import { money } from '../../lib/format.js';
 import NotFound from '../NotFound.jsx';
 
-/* Figma: 1.1.3 Room Details. One template for every room in data/rooms.js. */
+/* Figma: 1.1.3 Room Details. One template for every room in data/rooms.js.
+ * The date, time and guests are the shared event search; the calendar marks this room's booked days. */
 export default function RoomDetails() {
   const room = getRoom(useParams().roomId);
+  const navigate = useNavigate();
+  const [search, setSearch] = eventSearch.use();
+  const [guestsText, setGuestsText] = useState(`${search.guests} guests`);
+  useEffect(() => setGuestsText(`${search.guests} guests`), [search.guests]);
   if (!room) return <NotFound />;
+
+  const setDate = (iso) => isISODate(iso) && setSearch({ date: iso });
+  const problem = isRoomBooked(room, search.date)
+    ? `${room.name} is booked on ${formatDate(search.date)}. Pick another date.`
+    : search.guests > room.capacity
+      ? `${room.name} fits up to ${room.capacity} guests.`
+      : null;
+  const ok = !problem;
   const tones = ['gold', 'coral'];
 
   return (
@@ -67,20 +82,41 @@ export default function RoomDetails() {
               </ul>
             </Card>
             <Card aria-label="Availability calendar">
-              <Calendar />
+              <Calendar value={search.date} onChange={setDate} isBooked={(iso) => isRoomBooked(room, iso)} />
             </Card>
           </div>
         </div>
 
         <aside className="stack">
-          <form className="card card--shadow stack" style={{ '--stack': '16px' }} onSubmit={(e) => e.preventDefault()}>
+          <form
+            className="card card--shadow stack"
+            style={{ '--stack': '16px' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (ok) navigate(`/events/${room.id}/reserve`);
+            }}
+          >
             <p className="price">
               ${room.price}
-              <small>per day</small>
+              <small> per day</small>
             </p>
-            <Field type="date" label="Date" value={SEARCH.date} />
-            <Field type="select" label="Time" value={SEARCH.time} options={[SEARCH.time, '9:00 AM to 4:00 PM', '10:00 AM to 2:00 PM']} />
-            <Field label="Guests" value={`${SEARCH.guests} guests`} />
+            <Field type="date" label="Date" value={search.date} onChange={(e) => setDate(e.target.value)} />
+            <Field type="select" label="Time" value={search.time} onChange={(e) => setSearch({ time: e.target.value })} options={EVENT_TIMES} />
+            <Field
+              label="Guests"
+              value={guestsText}
+              onChange={(e) => setGuestsText(e.target.value)}
+              onBlur={(e) => {
+                const n = parseInt(e.target.value.replace(/\D/g, ''), 10);
+                if (n > 0) setSearch({ guests: n });
+              }}
+              inputMode="numeric"
+            />
+            {problem && (
+              <p className="small strong text-coral" role="alert">
+                {problem}
+              </p>
+            )}
             <hr className="divider" style={{ margin: '4px 0' }} />
             <SummaryLines
               lines={[
@@ -89,7 +125,7 @@ export default function RoomDetails() {
               ]}
               total={money(room.price + CLEANING_FEE)}
             />
-            <Button to={`/events/${room.id}/reserve`} block>
+            <Button type="submit" block disabled={!ok}>
               Reserve this room
             </Button>
             <p className="muted small">You will not be charged yet.</p>

@@ -1,13 +1,32 @@
 ﻿// Sample data for Equipment (2.1, 2.2), Catering (3.1, 3.2) and the Event Package Builder (9.1).
 
+import { createStore } from '../lib/store.js';
+import { daysBetween, formatDate } from '../lib/dates.js';
+
 export const RENTAL = {
-  pickUp: 'Fri, Nov 20, 2026',
-  returnDate: 'Sun, Nov 22, 2026',
-  days: 2,
   deliveryFee: 40,
   deposit: 100,
   address: '1820 Lincoln Way, Ames, IA 50014',
+  // The sample order from the prototype: 15 tables, 120 chairs, 15 tablecloths.
+  items: [
+    ['Round tables', 15, 8],
+    ['Folding chairs', 120, 1.5],
+    ['Tablecloths', 15, 4],
+  ],
 };
+
+/** Rental pick up and return dates, shared by the catalog, booking, checkout and confirmation. */
+export const rentalDates = createStore('bcs.rentalDates', { pickUp: '2026-11-20', returnDate: '2026-11-22' });
+
+/** Number of rental days; 0 when the return date is not after the pick up date. */
+export const rentalDays = ({ pickUp, returnDate }) => Math.max(0, daysBetween(pickUp, returnDate));
+
+/** "Fri, Nov 20 to Sun, Nov 22" */
+export const rentalRange = ({ pickUp, returnDate }) =>
+  `${formatDate(pickUp, { year: false })} to ${formatDate(returnDate, { year: false })}`;
+
+/** Price per day of the sample order ($360). */
+export const RENTAL_PER_DAY = RENTAL.items.reduce((sum, [, qty, price]) => sum + qty * price, 0);
 
 export const EQUIPMENT_CATEGORIES = ['All', 'Tables and chairs', 'Linens', 'Sound and AV', 'Tents and canopies', 'Kitchen'];
 

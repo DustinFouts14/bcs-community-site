@@ -1,20 +1,36 @@
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Field from '../../components/Field.jsx';
 import { BackLink, Checkbox, Note, Stepper, SummaryLines } from '../../components/ui.jsx';
-import { CLEANING_FEE, SEARCH, getRoom } from '../../data/rooms.js';
+import { CLEANING_FEE, eventSearch, eventWhen, getRoom, isRoomBooked } from '../../data/rooms.js';
 import { member } from '../../data/account.js';
+import { formatDate } from '../../lib/dates.js';
 import { money } from '../../lib/format.js';
 import NotFound from '../NotFound.jsx';
 
 const TIMES = ['9:00 AM', '10:00 AM', '12:00 PM', '2:00 PM', '4:00 PM', '6:00 PM', '8:00 PM', '10:00 PM', '11:00 PM'];
 
-/* Figma: 1.2.1 Reservation Form */
+/* Figma: 1.2.1 Reservation Form. Date, times and guests are the shared event search, so the
+ * summary here, checkout and the confirmation all show what was picked. */
 export default function Reservation() {
   const room = getRoom(useParams().roomId);
   const navigate = useNavigate();
+  const [search, setSearch] = eventSearch.use();
+  const [guestsText, setGuestsText] = useState(String(search.guests));
+  useEffect(() => setGuestsText(String(search.guests)), [search.guests]);
   if (!room) return <NotFound />;
+
+  const [start, end] = search.time.split(' to ');
+  const problem =
+    isRoomBooked(room, search.date)
+      ? `${room.name} is booked on ${formatDate(search.date)}. Pick another date.`
+      : TIMES.indexOf(end) <= TIMES.indexOf(start)
+        ? 'The end time must be after the start time.'
+        : search.guests > room.capacity
+          ? `${room.name} fits up to ${room.capacity} guests.`
+          : null;
 
   return (
     <div className="container page">
@@ -47,9 +63,23 @@ export default function Reservation() {
           </h2>
           <div className="form-grid">
             <Field type="select" label="Event type" value="Wedding reception" options={['Wedding reception', 'Community meeting', 'Memorial gathering', 'Birthday or quinceañera']} />
-            <Field label="Expected guests" value={String(SEARCH.guests)} inputMode="numeric" />
-            <Field type="select" label="Start time" value="4:00 PM" options={TIMES} />
-            <Field type="select" label="End time" value="11:00 PM" options={TIMES} />
+            <Field
+              label="Expected guests"
+              value={guestsText}
+              onChange={(e) => setGuestsText(e.target.value)}
+              onBlur={(e) => {
+                const n = parseInt(e.target.value.replace(/\D/g, ''), 10);
+                if (n > 0) setSearch({ guests: n });
+              }}
+              inputMode="numeric"
+            />
+            <Field type="select" label="Start time" value={start} onChange={(e) => setSearch({ time: `${e.target.value} to ${end}` })} options={TIMES} />
+            <Field type="select" label="End time" value={end} onChange={(e) => setSearch({ time: `${start} to ${e.target.value}` })} options={TIMES} />
+            {problem && (
+              <p className="small strong text-coral span-all" role="alert">
+                {problem}
+              </p>
+            )}
             <Field
               type="textarea"
               label="Setup notes"
@@ -64,7 +94,9 @@ export default function Reservation() {
           </div>
           <div className="row row--between" style={{ marginTop: 24 }}>
             <BackLink to={`/events/${room.id}`} />
-            <Button type="submit">Continue to payment</Button>
+            <Button type="submit" disabled={!!problem}>
+              Continue to payment
+            </Button>
           </div>
         </form>
 
@@ -75,7 +107,7 @@ export default function Reservation() {
               {room.name}
             </h2>
             <p className="muted small" style={{ margin: '6px 0 16px' }}>
-              {SEARCH.date} · {SEARCH.time} · {SEARCH.guests} guests
+              {eventWhen(search)} · {search.guests} guests
             </p>
             <hr className="divider" style={{ margin: '0 0 14px' }} />
             <SummaryLines

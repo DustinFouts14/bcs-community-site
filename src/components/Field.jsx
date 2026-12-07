@@ -1,5 +1,42 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
+import { formatDate, isISODate } from '../lib/dates.js';
+
+/**
+ * Date type: a real date input (keyboard entry and the browser's date picker), shown in the
+ * design's format, "Sat, Nov 21, 2026". value is an ISO day, "2026-11-21"; onChange gets the
+ * input's change event, so e.target.value is ISO too.
+ */
+function DateControl({ id, value, onChange, placeholder, lang, ...rest }) {
+  const [own, setOwn] = useState(value ?? '');
+  const current = onChange ? value ?? '' : own;
+  return (
+    <div className="field__control field__control--date">
+      <input
+        id={id}
+        type="date"
+        className="field__date-native"
+        value={current}
+        onChange={(e) => {
+          if (!onChange) setOwn(e.target.value);
+          onChange?.(e);
+        }}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            /* some browsers only allow showPicker from certain gestures */
+          }
+        }}
+        {...rest}
+      />
+      <span className="field__input field__input--icon field__date-display" aria-hidden="true">
+        {isISODate(current) ? formatDate(current, { lang }) : <span className="muted">{placeholder ?? (lang === 'es' ? 'Elige una fecha' : 'Pick a date')}</span>}
+      </span>
+      <CalendarDays className="field__icon" size={18} aria-hidden="true" />
+    </div>
+  );
+}
 
 /**
  * Figma: Field (component set 2:58)
@@ -17,6 +54,7 @@ export default function Field({
   inputType = 'text',
   className = '',
   hideLabel = false,
+  lang = 'en',
   ...rest
 }) {
   const id = useId();
@@ -42,19 +80,7 @@ export default function Field({
       </div>
     );
   } else if (type === 'date') {
-    control = (
-      <div className="field__control">
-        <input
-          id={id}
-          type="text"
-          className="field__input field__input--icon"
-          placeholder={placeholder}
-          {...valueProps}
-          {...rest}
-        />
-        <CalendarDays className="field__icon" size={18} aria-hidden="true" />
-      </div>
-    );
+    control = <DateControl id={id} value={value} onChange={onChange} placeholder={placeholder} lang={lang} {...rest} />;
   } else {
     control = (
       <div className="field__control">

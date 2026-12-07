@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Globe, Mail, Phone } from 'lucide-react';
+import { Bell, BellOff, Globe, Mail, Phone } from 'lucide-react';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import { Avatar, IconCircle, PageHead } from '../../components/ui.jsx';
-import { history, member, requests, upcomingBookings } from '../../data/account.js';
+import { NOTIFICATION_TYPES, history, member, notificationPrefs, reminderSummary, requests, upcomingBookings } from '../../data/account.js';
 import { ICONS } from '../../lib/icons.js';
 import { useOverlay } from '../../lib/overlay.js';
 
@@ -19,6 +19,7 @@ export default function MyBookings() {
   const [tab, setTab] = useState('upcoming');
   const [openDetails, setOpenDetails] = useState(null);
   const { open } = useOverlay();
+  const [prefs] = notificationPrefs.use();
 
   return (
     <div className="container page">
@@ -53,8 +54,15 @@ export default function MyBookings() {
                 <Globe size={15} aria-hidden="true" /> Prefers {member.language}
               </li>
               <li>
-                <Bell size={15} aria-hidden="true" /> Email and SMS reminders on
+                {prefs.email || prefs.sms ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />}{' '}
+                {reminderSummary(prefs)}
               </li>
+              {prefs.muted.length > 0 && (
+                <li className="muted small" style={{ alignItems: 'flex-start' }}>
+                  <BellOff size={15} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} /> Off:{' '}
+                  {prefs.muted.map((id) => NOTIFICATION_TYPES.find((t) => t.id === id).label.toLowerCase()).join(', ')}
+                </li>
+              )}
             </ul>
             <Button to="/my-bookings/profile" variant="secondary" size="small" block style={{ marginTop: 16 }}>
               Edit profile
@@ -126,7 +134,10 @@ export default function MyBookings() {
                     </div>
                     {openDetails === b.title && (
                       <p className="muted small" style={{ margin: '12px 0 0 58px' }}>
-                        Reminders go out by email and text the day before. Need to change this? Call (515) 555-0100.
+                        {prefs.email || prefs.sms
+                          ? `Reminders go out by ${[prefs.email && 'email', prefs.sms && 'text'].filter(Boolean).join(' and ')} the day before.`
+                          : 'Email and text reminders are off, so check here for updates.'}{' '}
+                        Need to change this? Call (515) 555-0100.
                       </p>
                     )}
                   </li>

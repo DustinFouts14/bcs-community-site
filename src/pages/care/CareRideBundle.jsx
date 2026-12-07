@@ -43,7 +43,7 @@ export default function CareRideBundle() {
                 <Field type="select" label="Appointment type" value="Medical" options={['Medical', 'Dental', 'Errands', 'Social visit']} />
               </div>
               <Field className="span-all" label="Destination" value="Mary Greeley Medical Center, Cardiology" />
-              <Field type="date" label="Date" value="Thu, Nov 5, 2026" />
+              <Field type="date" label="Date" value="2026-11-05" />
               <Field type="select" label="Appointment time" value="10:00 AM" options={['9:00 AM', '10:00 AM', '11:00 AM', '1:00 PM']} />
               <Field type="select" label="Expected length" value="1 hour" options={['30 minutes', '1 hour', '2 hours']} />
             </div>
